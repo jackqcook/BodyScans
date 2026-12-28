@@ -107,7 +107,10 @@ Write each choice and a one-line reason in `NOTES.md`.
 One function at a time, as before.
 
 **Get the simulator ready**
-1. Sharper Laplacian (4th order) and a better border, then rerun the stage 1 tests
+1. [x] Sharper Laplacian (4th order) and a better border, then rerun the stage 1 tests.
+   The border is now 100 cells at strength 0.04 (it was 60 at 0.05), because the
+   sharper Laplacian pushed the worst edge echo to 3.36%. The largest stable dt is
+   now sqrt(3/8) * dx / c
 2. Measured data from a finer grid, with noise, then rerun stage 2 on it
 
 **Get the gradient right**
