@@ -1,0 +1,162 @@
+# Stage 3: a sharp reconstruction
+
+**Goal:** replace straight lines with real wave physics, and beat stage 2 on the
+same noisy data. Finish by Jan 31, 2027.
+
+This method is called **full waveform inversion (FWI)**. If it still fails on the
+thigh by Feb 7, the plan says to run the budget study with stage 2 alone and come
+back to FWI later.
+
+## The idea
+
+Stage 2 kept one number from each recording: the time shift. It also pretended
+sound travels in thin lines. That put the fat ring outside the skin.
+
+FWI uses the whole recording and the real wave:
+
+1. **Guess** a speed map.
+2. **Simulate** the scan through that guess.
+3. **Compare** the simulated recordings with the measured ones.
+4. **Work out** how to change every cell so they match better.
+5. **Update** the map, and repeat until the recordings match.
+
+Step 4 is the clever part. There are thousands of cells, and testing them one at
+a time would take thousands of scans. The **adjoint method** gets the answer for
+every cell at once, for the cost of about two scans.
+
+## Two traps to avoid
+
+**Grading your own homework.** If the same simulator on the same grid makes the
+"measured" data and the reconstruction, its errors cancel and the result looks
+better than it is. So make the measured data on a finer grid. Our 0.6 mm sensor
+positions also land exactly on a 0.3 mm grid, so no sensor has to move.
+
+**An unfair race.** The stage 2 recordings were made on the 0.6 mm grid. Once the
+new data exists, rerun stage 2 on it, so both methods get identical recordings.
+
+## Derive these yourself
+
+On paper, in order, with answers in `NOTES.md`. Ask for a hint before the answer.
+
+### 1. The misfit (before step 3)
+Write one number, J, that says how badly the simulated recordings p match the
+measured ones d, adding over all shots, sensors and time steps. What is its
+derivative with respect to one recorded sample of p?
+
+### 2. The brute-force cost (before step 4)
+To find how J depends on each cell, you could nudge every cell and rescan. A scan
+takes about 20 seconds. How long would one update take for a 330 x 330 map?
+
+### 3. The adjoint gradient (before step 4)
+This is the most important derivation in the project. Use m = 1/c^2, so the wave
+equation is
+
+    m * d2p/dt2 - laplacian(p) = source
+
+- Nudge m by a small dm. The wave changes by a small dp. Write the equation for dp
+  and drop anything with two small terms multiplied together. What acts as its source?
+- Write the change in J using dp and your answer to derivation 1.
+- Bring in a second field q, multiply the dp equation by it, and integrate over
+  space and time. Use integration by parts to move the derivatives from dp to q.
+- Choose the equation for q so that dp disappears. What drives q, and where?
+- p starts from zero at the beginning. Which end does q have to be zero at? That
+  is why q runs **backward in time**.
+- What is left is the gradient, in terms of p and q.
+
+### 4. Cycle skipping (before step 6)
+FWI can match the wrong peak of the wave if the starting guess is off by more than
+half a period.
+- What is half a period at 100 kHz?
+- Our largest time shift from water was about 2.9 us. Is water a safe start?
+- The pulse also contains frequencies up to about 160 kHz. Is it safe there too?
+- How wide could an all-muscle disk get before a water start fails at 100 kHz?
+
+### 5. How sharp can it get? (before choosing frequencies)
+FWI can resolve detail down to about half a wavelength.
+- Work that out for 100 kHz. Compare it with stage 2's 49 mm blur, and with a
+  10 mm fat layer.
+- From stage 2, 5% fat error needs the boundary within about 0.5 mm. Does that need
+  0.5 mm resolution, or can you locate an edge more finely than you can resolve it?
+- What would a higher frequency cost in cells and time steps?
+
+### 6. Many maps, same data (before trusting the map)
+Think of two different speed maps that would give almost the same recordings. What
+extra assumption would let you choose between them?
+
+## Decisions that are yours
+
+Write each choice and a one-line reason in `NOTES.md`.
+
+- [ ] **Starting map.** Water, or the stage 2 map? The plan's main experiment
+      compares both, so try both eventually. Which first?
+- [ ] **Frequencies.** Low first and then higher is the usual way to avoid cycle
+      skipping. Which bands?
+- [ ] **When to stop.** Pick a rule that does not use the true answer, such as
+      stopping once the mismatch is about the size of the noise.
+- [ ] **Skin outline.** Stage 2 was given it. Should FWI have to find it? Compare
+      both methods under the same rule.
+- [ ] **Ring size.** Stay at 16 cm, or build the bigger scanner before the CT thigh?
+      (See "Coming soon" in `step2.md`.)
+- [ ] **Bone in the CT slice.** Real thighs have a femur, but bone breaks this simple
+      model. Replacing it with muscle at first is fine if you say so.
+- [ ] **What counts as winning.** Write down by how much FWI must beat stage 2, on
+      which bodies, before running it.
+
+## Build order
+
+One function at a time, as before.
+
+**Get the simulator ready**
+1. Sharper Laplacian (4th order) and a better border, then rerun the stage 1 tests
+2. Measured data from a finer grid, with noise, then rerun stage 2 on it
+
+**Get the gradient right**
+
+3. The misfit J
+4. The adjoint gradient for one shot
+5. **Test it against finite differences. Do not go further until this passes.**
+
+**Invert, easiest first**
+
+6. One small disk, no noise
+7. The round thigh, with noise, compared with stage 2
+8. The 0, 5, 10 and 20 mm fat thighs that exposed stage 2
+9. A thigh slice from CT, after checking its license
+
+Debug on a small grid with a few shots. The full problem costs at least two scans
+per update, so at today's speed 50 updates would take most of an hour or more. The
+gradient also needs the whole wave history of each shot, so watch memory.
+
+## Tests
+
+1. **Accuracy:** the stage 1 tests still pass, with the same limits or tighter.
+2. **No mismatch, no change:** if the guess is the true map and the data came from
+   the same grid without noise, J is 0 and the gradient is 0.
+3. **The gradient check:** pick a few cells, nudge each one, and compare the change
+   in J with the gradient. Choose the tolerance first; 1% is a sensible start.
+4. **The step check:** a small step against the gradient makes J smaller.
+5. **Known disk:** FWI recovers a disk's speed and size within limits you set first.
+
+If test 3 fails, look for these first: a wrong sign, q not reversed in time, the
+border handled differently in the two simulations, or a missing dt or dx.
+
+## Done when
+
+- [ ] The gradient matches finite differences
+- [ ] FWI beats stage 2 on the same noisy data, by the margin you wrote down
+- [ ] It holds up on the thin and thick fat layers, not only the 10 mm one
+- [ ] It has been run on a CT thigh slice, and you can say how well it did
+- [ ] You can derive the adjoint gradient on a blank page and say why q runs
+      backward in time
+- [ ] `NOTES.md` has your predictions, the results and where it fails
+
+## Read first
+
+Ali et al., 2024, ring-array FWI on real breast data. Write your five lines: the
+question, the method, the main number, the weakest assumption, and what you would
+test next. Look for their starting map, their frequencies and how they stop.
+
+## Leave for later
+
+Bone physics, sound absorption, 3D, neural networks, and cutting the number of
+transmits. That last one is stage 4.
