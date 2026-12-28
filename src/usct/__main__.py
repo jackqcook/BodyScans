@@ -15,6 +15,28 @@ NOISE, SEED, LAM, CUTOFF = 0.05, 0, 1e-4, 1515.0
 OUTPUT = Path("data/stage2_thigh.npz")
 
 
+def report(thigh, dx, water_data, thigh_data):
+    """Run stage 2 on the recordings, print it beside the truth, return its speed map.
+
+    thigh is the true map, with cells of size dx. It is used for grading only.
+    """
+    rows, cols = ring_positions()
+    center = water_map().shape[0] // 2
+    A, i, j = ray_matrix((cols - center) * DX, (rows - center) * DX, CELL)
+    speed = solve_map(A, time_shifts(thigh_data, water_data)[i, j], LAM)
+    labels = label_tissue(speed, DIAMETER / 2, CELL, CUTOFF)
+    truth = (thigh == FAT_SPEED, thigh == MUSCLE_SPEED)
+
+    print(f"{'':12}{'true':>10}{'measured':>10}{'error':>9}")
+    for name, true, found in zip(("Fat area", "Muscle area"), truth, labels):
+        true_cm2, found_cm2 = true.sum() * dx**2 * 1e4, found.sum() * CELL**2 * 1e4
+        print(f"{name:12}{true_cm2:6.1f} cm2{found_cm2:6.1f} cm2{100 * (found_cm2 / true_cm2 - 1):+8.1f}%")
+    true_fat, found_fat = fat_percent(*truth), fat_percent(*labels)
+    print(f"{'Fat percent':12}{true_fat:9.1f}%{found_fat:9.1f}%{found_fat - true_fat:+7.1f} points")
+    print("The skin outline was given, not measured.")
+    return speed
+
+
 def main():
     water, (rows, cols), pulse = water_map(), ring_positions(), ricker_pulse()
     thigh = thigh_map(water, DIAMETER)
@@ -25,19 +47,7 @@ def main():
     rng = np.random.default_rng(SEED)
     water_data, thigh_data = (d + rng.normal(0, noise_size, d.shape) for d in clean)
 
-    center = water.shape[0] // 2
-    A, i, j = ray_matrix((cols - center) * DX, (rows - center) * DX, CELL)
-    speed = solve_map(A, time_shifts(thigh_data, water_data)[i, j], LAM)
-    labels = label_tissue(speed, DIAMETER / 2, CELL, CUTOFF)
-    truth = (thigh == FAT_SPEED, thigh == MUSCLE_SPEED)
-
-    print(f"{'':12}{'true':>10}{'measured':>10}{'error':>9}")
-    for name, true, found in zip(("Fat area", "Muscle area"), truth, labels):
-        true_cm2, found_cm2 = true.sum() * DX**2 * 1e4, found.sum() * CELL**2 * 1e4
-        print(f"{name:12}{true_cm2:6.1f} cm2{found_cm2:6.1f} cm2{100 * (found_cm2 / true_cm2 - 1):+8.1f}%")
-    true_fat, found_fat = fat_percent(*truth), fat_percent(*labels)
-    print(f"{'Fat percent':12}{true_fat:9.1f}%{found_fat:9.1f}%{found_fat - true_fat:+7.1f} points")
-    print("The skin outline was given, not measured.")
+    speed = report(thigh, DX, water_data, thigh_data)
 
     OUTPUT.parent.mkdir(exist_ok=True)
     np.savez(OUTPUT, water=water_data.astype(np.float32), thigh=thigh_data.astype(np.float32), speed=speed)

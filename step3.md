@@ -113,7 +113,12 @@ One function at a time, as before.
    The border is now 100 cells at strength 0.04 (it was 60 at 0.05), because the
    sharper Laplacian pushed the worst edge echo to 3.36%. The largest stable dt is
    now sqrt(3/8) * dx / c
-2. Measured data from a finer grid, with noise, then rerun stage 2 on it
+2. [x] Measured data from a finer grid, with noise, then rerun stage 2 on it.
+   Run `python -m usct.measure` (about 6 minutes). **The number to beat:** stage 2
+   reads 32.4% fat on the saved recordings, and the truth is 30.5%. Over 10 noise
+   draws its error is +2.0 points on average, with a spread (SD) of 0.6.
+   Even in plain water the 0.6 mm simulator differs from this data by up to 5.4%
+   of the peak, so the mismatch will not fall all the way to the noise
 
 **Get the gradient right**
 
