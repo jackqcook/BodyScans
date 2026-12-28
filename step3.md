@@ -95,8 +95,10 @@ Write each choice and a one-line reason in `NOTES.md`.
       stopping once the mismatch is about the size of the noise.
 - [ ] **Skin outline.** Stage 2 was given it. Should FWI have to find it? Compare
       both methods under the same rule.
-- [ ] **Ring size.** Stay at 16 cm, or build the bigger scanner before the CT thigh?
-      (See "Coming soon" in `step2.md`.)
+- [x] **Ring size: 70 cm,** big enough for a torso. This is the diameter the press
+      reports for Midjourney's scanner; their own page could not be checked. Both
+      sizes are in `src/usct/scanner.py`: `TORSO` for realistic bodies, and `SMALL`
+      (16 cm) for debugging the gradient.
 - [ ] **Bone in the CT slice.** Real thighs have a femur, but bone breaks this simple
       model. Replacing it with muscle at first is fine if you say so.
 - [ ] **What counts as winning.** Write down by how much FWI must beat stage 2, on
