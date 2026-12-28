@@ -122,9 +122,10 @@ One function at a time, as before.
 
 **Get the gradient right**
 
-3. The misfit J
-4. The adjoint gradient for one shot
-5. **Test it against finite differences. Do not go further until this passes.**
+3. [x] The misfit J: `misfit()` in `src/usct/fwi.py`
+4. [x] The adjoint gradient for one shot: `run_backward()`. See `notebooks/04_gradient.ipynb`
+5. [x] **Test it against finite differences. Do not go further until this passes.**
+   It matches at five cells to about 1 part in a million (the limit was 1%)
 
 **Invert, easiest first**
 
@@ -152,7 +153,7 @@ border handled differently in the two simulations, or a missing dt or dx.
 
 ## Done when
 
-- [ ] The gradient matches finite differences
+- [x] The gradient matches finite differences
 - [ ] FWI beats stage 2 on the same noisy data, by the margin you wrote down
 - [ ] It holds up on the thin and thick fat layers, not only the 10 mm one
 - [ ] It has been run on a CT thigh slice, and you can say how well it did
