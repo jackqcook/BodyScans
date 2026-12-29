@@ -146,7 +146,17 @@ One function at a time, as before.
    (about 25 minutes). **FWI wins on all three draws.** It mislabels 0.5 to 0.6% of
    the thigh, against 3.5 to 3.8%, and its fat percentage is off by 0.6 points,
    against 3.1. Settings: water start, all 64 shots, full pulse, 12 updates
-8. The 0, 5, 10 and 20 mm fat thighs that exposed stage 2
+   **Checked afterwards:** limiting stage 2 to the skin outline, as FWI was, does not
+   help it (3.7 to 5.4% mislabeled). But stage 2 was never tuned. With 10 times more
+   smoothing (LAM = 1e-3) it mislabels only 1.1 to 1.4%, and its fat percentage is
+   within 0.4 points, closer than FWI's. Its speed map is still far worse (28 m/s
+   average error, against 6.5). That setting was found by looking at the true answer
+   for this one body, so step 8 must test both LAM values on every fat thickness
+8. [x] The 0, 5, 10 and 20 mm fat thighs that exposed stage 2: `python -m usct.fat_layers`
+   (about 30 minutes, one noise draw each). FWI is off by 0.0, 0.8, 0.6 and 0.5 fat
+   points. The better of two stage 2 settings is off by 0.0, 12.0, 0.2 and 2.7.
+   Against that better stage 2, FWI passes the rule at 0 (a tie), 5 and 20 mm, and
+   narrowly fails at 10 mm (0.6% mislabeled, against 1.1%)
 9. A thigh slice from CT, after checking its license
 
 Debug on a small grid with a few shots. The full problem costs at least two scans

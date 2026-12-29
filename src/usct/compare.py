@@ -46,11 +46,11 @@ def score(speed, cell, truth):
     return 100 * np.mean(is_fat != truly_fat), 100 * is_fat.mean(), np.abs(speed - truth[inside]).mean()
 
 
-def stage2_map(thigh_data, water_data):
+def stage2_map(thigh_data, water_data, lam=LAM):
     rows, cols = SMALL.ring()
     x, y = (cols - SMALL.n // 2) * SMALL.dx, (rows - SMALL.n // 2) * SMALL.dx
     A, i, j = ray_matrix(x, y, CELL)
-    return solve_map(A, time_shifts(thigh_data, water_data)[i, j], LAM)
+    return solve_map(A, time_shifts(thigh_data, water_data)[i, j], lam)
 
 
 def fwi_map(thigh_data, watch=None):
