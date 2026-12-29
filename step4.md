@@ -121,9 +121,15 @@ or both, and the write-up must say which.
    them gives exactly the stage 3 result.
 2. [x] Score fat area and muscle area in percent, beside the mislabeled share:
    `score_areas()` in `src/usct/budget.py`.
-3. A rule for when to stop, tested on the stage 3 thighs.
-4. Tune stage 2 as hard as FWI: choose its smoothing for each number of transmits on
-   practice bodies, never on the ones that count.
+3. [x] A rule for when to stop: `stopping_rule()` in `src/usct/budget.py`. FWI stops when J
+   reaches the noise level, or falls by less than 0.2% over 3 updates, or after 30 updates.
+   The first try, 2%, stopped too early when few sensors fired.
+4. [x] Tune stage 2 as hard as FWI: `python -m usct.practice` chooses its smoothing and skin
+   contrast for each number of transmits, on three round practice thighs (6, 14 and 24 mm
+   of fat). The choices are frozen in `STAGE2_SETTINGS`. **Even tuned, and with every
+   transmit, its worst error averages 38% without an outline,** because it draws the fat
+   ring outside the real skin. So also report it given the true outline (34%), and say so.
+   Round thighs are hard for stage 2: it was within 5% on the CT thigh in stage 3
 
 **Pilot, on one CT thigh**
 
@@ -150,13 +156,14 @@ or both, and the write-up must say which.
 ## What it will cost
 
 On this Mac, the CT thigh took about 20 minutes with 88 transmits and 12 updates, and the
-time should shrink along with the number of transmits. These are estimates:
+time should shrink along with the number of transmits. The new stopping rule allows up to 30
+updates, so these estimates allow for more than 12:
 
 | Run | Time |
 |---|---|
-| Pilot: one body, one method, six transmit counts | about 40 minutes |
-| Sweep: 10 bodies, one FWI start | about 7 hours, so overnight |
-| The same with both FWI starts | about 14 hours |
+| Pilot: one body, one method, six transmit counts | 60 to 90 minutes |
+| Sweep: 10 bodies, one FWI start | 10 to 15 hours, so overnight |
+| The same with both FWI starts | 20 to 30 hours |
 | Each extra noise draw | the same again |
 
 Travel time alone adds almost nothing. The plan suggests a RunPod GPU for sweeps, but that

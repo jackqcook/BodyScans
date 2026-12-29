@@ -3,7 +3,7 @@ import pytest
 
 import usct.compare as compare
 from usct.bodies import FAT_SPEED, MUSCLE_SPEED, add_ellipse
-from usct.budget import evenly_spaced, score_areas
+from usct.budget import evenly_spaced, noise_misfit, score_areas, sensors_compared, stopping_rule
 from usct.geometry import add_disk
 from usct.scan import scan
 from usct.scanner import THIGH, Scanner
@@ -80,3 +80,20 @@ def test_no_fat_to_find_gives_nan_not_a_crash():
     truth = body_map(0.05, 0.05)
     fat, muscle, wrong = score_areas(truth, truth != 1500, truth)
     assert np.isnan(fat) and muscle == 0 and wrong == 0
+
+
+def test_noise_is_measured_from_the_quiet_start(recordings):
+    body, _ = recordings
+    noisy = body + np.random.default_rng(3).normal(0, 0.01, body.shape)
+    fire = evenly_spaced(32, 8)
+    samples = sum(sensors_compared(32, s).sum() for s in fire) * body.shape[2]
+    assert noise_misfit(noisy, fire) == pytest.approx(0.5 * 0.01**2 * samples, rel=0.05)
+
+
+def test_stopping_rule():
+    stop = stopping_rule(noise_J=10.0)
+    assert not stop([100.0])
+    assert not stop([100.0, 50.0, 49.99, 30.0])  # one stalled update is not enough
+    assert stop([100.0, 9.9])  # down to the noise
+    assert stop([100.0, 20.0, 19.99, 19.985, 19.98])  # 0.1% over 3 updates
+    assert not stop([100.0, 20.0, 19.98, 19.95, 19.9])  # 0.5% over 3 updates

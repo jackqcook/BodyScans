@@ -3,6 +3,26 @@ import numpy as np
 
 from usct.__main__ import CUTOFF
 from usct.bodies import FAT_SPEED, MUSCLE_SPEED
+from usct.compare import SKIP
+
+# Stage 2's settings for each number of transmits, chosen by practice.py on three
+# round practice thighs: (LAM, skin contrast in m/s, LAM if given the true outline).
+STAGE2_SETTINGS = {
+    88: (1e-5, 20, 1e-3),
+    44: (10**-4.5, 20, 1e-5),
+    22: (1e-3, 20, 10**-3.5),
+    11: (10**-3.5, 25, 10**-4.5),
+    8: (1e-4, 25, 10**-4.5),
+    4: (10**-3.5, 15, 1e-5),
+}
+
+# When FWI stops. None of this uses the true map.
+MAX_UPDATES = 30  # a safety limit
+# Stop once J falls by less than 0.2% over 3 updates. The first try was 2%. On the
+# practice thigh with 8 transmits that stopped at 7.0% mislabeled, and carrying on
+# reached 3.6%: when few sensors fire, tiny drops in J still move the edges a lot.
+WINDOW, MIN_DROP = 3, 0.002
+QUIET = 100  # steps (20 us) before any sound reaches the sensors we compare
 
 
 def evenly_spaced(n_sensors, transmits):
@@ -30,3 +50,34 @@ def score_areas(speed, body, truth):
     return (percent_off(is_fat.sum(), true_fat.sum()),
             percent_off(is_muscle.sum(), true_muscle.sum()),
             100 * wrong.sum() / (true_fat | true_muscle).sum())
+
+
+def sensors_compared(n_sensors, source):
+    """Return which sensors FWI compares when `source` fires, as in compare.fwi_map()."""
+    apart = np.abs(np.arange(n_sensors) - source)
+    return np.minimum(apart, n_sensors - apart) >= SKIP
+
+
+def noise_misfit(data, sources):
+    """Return the J that noise alone would give, measured from the recordings.
+
+    The noise size comes from the start of each recording, before any sound arrives.
+    """
+    J = 0
+    for source in sources:
+        heard = data[source][sensors_compared(data.shape[1], source)]
+        J += 0.5 * heard[:, :QUIET].var() * heard.size
+    return J
+
+
+def stopping_rule(noise_J):
+    """Return stop(history): has FWI explained all it can?
+
+    It stops when J is down to the noise, because going lower means fitting the noise.
+    It also stops when J has nearly stopped falling. One small drop is not enough,
+    since a good drop often follows a bad one.
+    """
+    def stop(history):
+        stalled = len(history) > WINDOW and history[-1] > (1 - MIN_DROP) * history[-1 - WINDOW]
+        return history[-1] <= noise_J or stalled
+    return stop

@@ -26,16 +26,16 @@ AWAY = offsets(FINE.n, FINE.dx)
 FROM_CENTER = np.hypot(AWAY[:, None], AWAY[None, :])
 
 
-def find_skin(speed, fine=FINE, clear=CLEAR):
+def find_skin(speed, fine=FINE, clear=CLEAR, contrast=(1500 - FAT_SPEED) / 2):
     """Return a True/False map of the body, found from a speed map on the fine grid.
 
     Everything farther than `clear` from the center is known to be water.
 
     Looks inward from the sensors along 720 directions. The skin is the first place
-    the speed is halfway from water to fat, or as far on the fast side. Assumes one
+    the speed differs from water by `contrast` m/s, normally halfway from water to fat. Assumes one
     body that covers the center, with no deep folds.
     """
-    different = np.abs(speed - 1500) > (1500 - FAT_SPEED) / 2
+    different = np.abs(speed - 1500) > contrast
     angles = np.linspace(-np.pi, np.pi, 721)
     radii = np.arange(0, clear, fine.dx / 2)
     center = fine.n // 2

@@ -71,20 +71,20 @@ def total_misfit_and_gradient(c, data, rows, cols, sources, pulse, workers=8, us
 
 
 def invert(start, data, rows, cols, sources, pulse, allowed, n_updates=20, step=10.0,
-           watch=None, **settings):
+           watch=None, stop=None, **settings):
     """Improve the speed map `start` until it explains `data`. Return (map, J after each update).
 
     Only cells where `allowed` is True can change. `step` is the most any cell may
     change in the first update, in m/s. After that the step sets itself: longer when
     J falls, and halved and retried when J rises. watch(map, J), if given, is called
-    after every update.
+    after every update. stop(history), if given, can end the run before n_updates.
     """
     c = start.copy()
     J, gradient = total_misfit_and_gradient(c, data, rows, cols, sources, pulse, **settings)
     history = [J]
     downhill = -gradient * allowed
     direction = downhill
-    while len(history) <= n_updates and step > 0.01:
+    while len(history) <= n_updates and step > 0.01 and not (stop and stop(history)):
         trial = c + step * direction / np.abs(direction).max()
         trial_J, gradient = total_misfit_and_gradient(trial, data, rows, cols, sources, pulse, **settings)
         if trial_J >= J:  # stepped too far, so go back and try half as far
