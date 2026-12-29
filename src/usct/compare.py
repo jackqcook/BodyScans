@@ -31,9 +31,9 @@ def offsets(n, cell):
     return (np.arange(n) - n // 2) * cell
 
 
-def onto_fine_grid(speed, cell):
+def onto_fine_grid(speed, cell, fine=FINE):
     """Return a speed map smoothly redrawn on the 0.3 mm grid used for scoring."""
-    new, old = offsets(FINE.n, FINE.dx), offsets(len(speed), cell)
+    new, old = offsets(fine.n, fine.dx), offsets(len(speed), cell)
     rows = np.array([np.interp(new, old, row) for row in speed])
     return np.array([np.interp(new, old, col) for col in rows.T]).T
 
@@ -46,22 +46,27 @@ def score(speed, cell, truth):
     return 100 * np.mean(is_fat != truly_fat), 100 * is_fat.mean(), np.abs(speed - truth[inside]).mean()
 
 
-def stage2_map(thigh_data, water_data, lam=LAM):
-    rows, cols = SMALL.ring()
-    x, y = (cols - SMALL.n // 2) * SMALL.dx, (rows - SMALL.n // 2) * SMALL.dx
-    A, i, j = ray_matrix(x, y, CELL)
+def stage2_map(thigh_data, water_data, lam=LAM, scanner=SMALL):
+    rows, cols = scanner.ring()
+    x, y = (cols - scanner.n // 2) * scanner.dx, (rows - scanner.n // 2) * scanner.dx
+    A, i, j = ray_matrix(x, y, CELL, 2 * round(scanner.radius / CELL) + 1)
     return solve_map(A, time_shifts(thigh_data, water_data)[i, j], lam)
 
 
-def fwi_map(thigh_data, watch=None):
-    """Start from water and change only cells inside the known skin outline."""
-    rows, cols = SMALL.ring()
-    away = offsets(SMALL.n, SMALL.dx)
-    inside_skin = np.hypot(away[:, None], away[None, :]) <= DIAMETER / 2
-    apart = np.abs(np.arange(64)[:, None] - np.arange(64)[None, :])
-    use = np.minimum(apart, 64 - apart) >= SKIP
-    return invert(SMALL.water().astype(np.float32), thigh_data, rows, cols, range(64), ricker_pulse(),
-                  inside_skin, n_updates=N_UPDATES, step=FIRST_STEP, watch=watch, use=use)
+def fwi_map(thigh_data, watch=None, radius=DIAMETER / 2, scanner=SMALL):
+    """Start from water and change only cells within `radius` of the center.
+
+    The default is the true skin outline.
+    """
+    rows, cols = scanner.ring()
+    n = scanner.n_sensors
+    away = offsets(scanner.n, scanner.dx)
+    can_change = np.hypot(away[:, None], away[None, :]) <= radius
+    apart = np.abs(np.arange(n)[:, None] - np.arange(n)[None, :])
+    use = np.minimum(apart, n - apart) >= SKIP
+    return invert(scanner.water().astype(np.float32), thigh_data, rows, cols, range(n),
+                  ricker_pulse(scanner.n_steps, scanner.dt),
+                  can_change, n_updates=N_UPDATES, step=FIRST_STEP, watch=watch, use=use)
 
 
 def main(draws):

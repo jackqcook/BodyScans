@@ -93,8 +93,9 @@ Write each choice and a one-line reason in `NOTES.md`.
       skipping. Which bands?
 - [ ] **When to stop.** Pick a rule that does not use the true answer, such as
       stopping once the mismatch is about the size of the noise.
-- [ ] **Skin outline.** Stage 2 was given it. Should FWI have to find it? Compare
-      both methods under the same rule.
+- [x] **Skin outline: none.** FWI finds the skin itself, knowing only that there is
+      water within 1 cm of the sensors. That beats an outline that is 2 mm wrong.
+      Stage 2 is scored without one too.
 - [x] **Ring size: 70 cm,** big enough for a torso. This is the diameter the press
       reports for Midjourney's scanner; their own page could not be checked. Both
       sizes are in `src/usct/scanner.py`: `TORSO` for realistic bodies, and `SMALL`
@@ -157,7 +158,15 @@ One function at a time, as before.
    points. The better of two stage 2 settings is off by 0.0, 12.0, 0.2 and 2.7.
    Against that better stage 2, FWI passes the rule at 0 (a tie), 5 and 20 mm, and
    narrowly fails at 10 mm (0.6% mislabeled, against 1.1%)
-9. A thigh slice from CT, after checking its license
+   **Skin outline** (`python -m usct.skin`, 10 mm fat, one noise draw): with no outline,
+   FWI mislabels 0.9% and reads 0.6 points high, about as good as with the true one.
+   An outline 2 mm too small or too big fails (7.4% and 7.2% mislabeled, fat off by
+   -3.9 and +4.8 points)
+9. [x] A thigh slice from CT: `python -m usct.ct_thigh` (about 30 minutes). Visible Human
+   slice cvf2060 at real size in a 22 cm ring, no outline, one noise draw. **FWI passes.**
+   It mislabels 2.9%, against 8.6% for the better stage 2, and reads 50.2% fat
+   (true 49.8%). Speed error is 9.3 m/s, against 23.8 or more. Bone and marrow were
+   replaced with muscle, and skin was counted as fat
 
 Debug on a small grid with a few shots. The full problem costs at least two scans
 per update, so at today's speed 50 updates would take most of an hour or more. The
@@ -179,9 +188,9 @@ border handled differently in the two simulations, or a missing dt or dx.
 ## Done when
 
 - [x] The gradient matches finite differences
-- [ ] FWI beats stage 2 on the same noisy data, by the margin you wrote down
+- [x] FWI beats stage 2 on the same noisy data, by the margin you wrote down
 - [ ] It holds up on the thin and thick fat layers, not only the 10 mm one
-- [ ] It has been run on a CT thigh slice, and you can say how well it did
+- [x] It has been run on a CT thigh slice, and you can say how well it did
 - [ ] You can derive the adjoint gradient on a blank page and say why q runs
       backward in time
 - [ ] `NOTES.md` has your predictions, the results and where it fails
