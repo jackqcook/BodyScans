@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from usct.fwi import misfit, misfit_and_gradient
+from usct.fwi import invert, misfit, misfit_and_gradient
 from usct.geometry import add_disk
 from usct.scanner import Scanner
 from usct.simulate import ricker_pulse, simulate
@@ -28,6 +28,12 @@ def test_misfit_by_hand():
     J, dJ = misfit(np.array([[1.0, 5.0]]), np.array([[3.0, 4.0]]))
     assert J == 2.5  # half of (-2)^2 + 1^2
     np.testing.assert_array_equal(dJ, [[-2.0, 1.0]])
+
+
+def test_misfit_ignores_sensors_that_are_switched_off():
+    J, dJ = misfit(np.array([[1.0], [5.0]]), np.zeros((2, 1)), np.array([True, False]))
+    assert J == 0.5
+    np.testing.assert_array_equal(dJ, [[1.0], [0.0]])
 
 
 def test_no_mismatch_means_no_change():
@@ -58,3 +64,18 @@ def test_small_step_downhill_lowers_the_misfit(shot):
     measured, J, gradient = shot
     step = -gradient / np.abs(gradient).max()  # at most 1 m/s in any cell
     assert misfit(record(WATER + step), measured)[0] < J
+
+
+def test_invert_recovers_a_small_disk():
+    # Four shots and a weaker disk. Limits set before running: J falls by 95%, the
+    # disk's middle is within 10 m/s, and cells that may not change stay water.
+    truth = add_disk(WATER, 0.008, 1470.0)
+    sources = [0, 4, 8, 12]
+    data = [simulate(truth, ROWS, COLS, s, PULSE)[0] for s in sources]
+    allowed = add_disk(WATER, 0.018, 0.0) == 0
+    found, history = invert(WATER, data, ROWS, COLS, sources, PULSE, allowed, n_updates=8, workers=4)
+    assert all(b < a for a, b in zip(history, history[1:]))
+    assert history[-1] < 0.05 * history[0]
+    core = add_disk(WATER, 0.005, 0.0) == 0
+    assert abs(found[core].mean() - 1470) < 10
+    assert (found[~allowed] == 1500).all()

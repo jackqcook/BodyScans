@@ -64,7 +64,7 @@ def simulate(c, rows, cols, source, pulse, dx=0.6e-3, dt=0.2e-6, pad=100,
         raise ValueError(f"dt = {dt:.3g} s is unstable; the limit is {dt_max:.3g} s")
 
     c2dt2 = (np.pad(c, pad, mode="edge") * dt) ** 2
-    mask = border_mask(c.shape[0], pad, strength)
+    mask = border_mask(c.shape[0], pad, strength).astype(c.dtype)  # a float32 c runs faster
     rows, cols = np.asarray(rows) + pad, np.asarray(cols) + pad
     inside = slice(pad, -pad)
 

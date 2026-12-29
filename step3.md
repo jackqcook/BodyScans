@@ -101,8 +101,17 @@ Write each choice and a one-line reason in `NOTES.md`.
       (16 cm) for debugging the gradient.
 - [ ] **Bone in the CT slice.** Real thighs have a femur, but bone breaks this simple
       model. Replacing it with muscle at first is fine if you say so.
-- [ ] **What counts as winning.** Write down by how much FWI must beat stage 2, on
-      which bodies, before running it.
+- [x] **What counts as winning.** Written before FWI was run on the thigh. FWI wins
+      only if both hold:
+      1. **Right tissue in the right place:** the share of the thigh given the wrong
+         label is at most half of stage 2's, on every noise draw.
+      2. **Right final number:** the fat percentage is off by less than 1 point on
+         average, ignoring plus or minus.
+
+      Both methods get the same recordings, skin outline and 1515 m/s cutoff, and are
+      scored on the same 0.3 mm true map. Noise draws 1, 2 and 3 count. Draw 0 is for
+      practice: choose FWI's settings there, then freeze them. Speed-map error is
+      reported but does not decide. Step 8 reuses the same rule and settings.
 
 ## Build order
 
@@ -129,8 +138,14 @@ One function at a time, as before.
 
 **Invert, easiest first**
 
-6. One small disk, no noise
-7. The round thigh, with noise, compared with stage 2
+6. [x] One small disk, no noise: `python -m usct.recover_disk` (about 6 minutes), then
+   `notebooks/05_recover_disk.ipynb`. From a water start, 16 shots and 20 updates
+   found 1450.2 m/s (true 1450, limit 10) and a 20.0 mm radius (true 20, limit 2).
+   The same simulator made the data and the guess, so this is a best case
+7. [x] The round thigh, with noise, compared with stage 2: `python -m usct.compare`
+   (about 25 minutes). **FWI wins on all three draws.** It mislabels 0.5 to 0.6% of
+   the thigh, against 3.5 to 3.8%, and its fat percentage is off by 0.6 points,
+   against 3.1. Settings: water start, all 64 shots, full pulse, 12 updates
 8. The 0, 5, 10 and 20 mm fat thighs that exposed stage 2
 9. A thigh slice from CT, after checking its license
 

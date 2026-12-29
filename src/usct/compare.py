@@ -1,0 +1,88 @@
+"""Stage 2 against FWI on the thigh, under the rule in step3.md.
+
+Run `python -m usct.measure` first, then `python -m usct.compare` for the noise
+draws that count, or `python -m usct.compare 0` for the practice draw.
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from usct.__main__ import CELL, CUTOFF, DIAMETER, LAM
+from usct.bodies import FAT_SPEED, thigh_map
+from usct.fwi import invert
+from usct.measure import OUTPUT as RECORDINGS
+from usct.measure import finer
+from usct.scanner import SMALL
+from usct.simulate import ricker_pulse
+from usct.tomography import ray_matrix, solve_map
+from usct.travel_time import time_shifts
+
+# FWI's settings, chosen on practice draw 0.
+N_UPDATES, FIRST_STEP = 12, 20.0
+SKIP = 8  # ignore sensors fewer than this many places from the source
+
+FINE = finer(SMALL)
+OUTPUT = "data/stage3_compare_{}.npz"
+
+
+def offsets(n, cell):
+    """Return cell centers in meters from the middle cell."""
+    return (np.arange(n) - n // 2) * cell
+
+
+def onto_fine_grid(speed, cell):
+    """Return a speed map smoothly redrawn on the 0.3 mm grid used for scoring."""
+    new, old = offsets(FINE.n, FINE.dx), offsets(len(speed), cell)
+    rows = np.array([np.interp(new, old, row) for row in speed])
+    return np.array([np.interp(new, old, col) for col in rows.T]).T
+
+
+def score(speed, cell, truth):
+    """Return (% of the thigh mislabeled, fat %, average speed error in m/s)."""
+    inside = truth != 1500
+    speed = onto_fine_grid(speed, cell)[inside]
+    is_fat, truly_fat = speed < CUTOFF, truth[inside] == FAT_SPEED
+    return 100 * np.mean(is_fat != truly_fat), 100 * is_fat.mean(), np.abs(speed - truth[inside]).mean()
+
+
+def stage2_map(thigh_data, water_data):
+    rows, cols = SMALL.ring()
+    x, y = (cols - SMALL.n // 2) * SMALL.dx, (rows - SMALL.n // 2) * SMALL.dx
+    A, i, j = ray_matrix(x, y, CELL)
+    return solve_map(A, time_shifts(thigh_data, water_data)[i, j], LAM)
+
+
+def fwi_map(thigh_data, watch=None):
+    """Start from water and change only cells inside the known skin outline."""
+    rows, cols = SMALL.ring()
+    away = offsets(SMALL.n, SMALL.dx)
+    inside_skin = np.hypot(away[:, None], away[None, :]) <= DIAMETER / 2
+    apart = np.abs(np.arange(64)[:, None] - np.arange(64)[None, :])
+    use = np.minimum(apart, 64 - apart) >= SKIP
+    return invert(SMALL.water().astype(np.float32), thigh_data, rows, cols, range(64), ricker_pulse(),
+                  inside_skin, n_updates=N_UPDATES, step=FIRST_STEP, watch=watch, use=use)
+
+
+def main(draws):
+    truth = thigh_map(FINE.water(), DIAMETER, dx=FINE.dx)
+    true_fat = 100 * np.mean(truth[truth != 1500] == FAT_SPEED)
+    saved = np.load(RECORDINGS)
+    print(f"True fat: {true_fat:.1f}%")
+    for draw in draws:
+        rng = np.random.default_rng(draw)
+        water_data, thigh_data = (saved[name] + rng.normal(0, saved["noise_size"], saved[name].shape)
+                                  for name in ("water_clean", "thigh_clean"))
+        stage2 = stage2_map(thigh_data, water_data)
+        print(f"Noise draw {draw}, running FWI...", flush=True)
+        maps = []
+        fwi, history = fwi_map(thigh_data, lambda c, J: maps.append(c))
+        for name, speed, cell in (("Stage 2", stage2, CELL), ("FWI", fwi, SMALL.dx)):
+            wrong, fat, error = score(speed, cell, truth)
+            print(f"draw {draw} {name:8} mislabeled {wrong:4.1f}%  fat {fat:5.1f}% "
+                  f"({fat - true_fat:+.1f} points)  speed error {error:.1f} m/s", flush=True)
+        np.savez(OUTPUT.format(draw), stage2=stage2, fwi=fwi, history=history, maps=np.array(maps))
+
+
+if __name__ == "__main__":
+    main([int(a) for a in sys.argv[1:]] or [1, 2, 3])
