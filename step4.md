@@ -117,9 +117,10 @@ or both, and the write-up must say which.
 ## Build order
 
 **Get ready**
-1. Let `stage2_map` and `fwi_map` use only some transmits. Test: using all of them gives
-   exactly the stage 3 result.
-2. Score fat area and muscle area in percent, beside the mislabeled share.
+1. [x] Let `stage2_map` and `fwi_map` use only some transmits, with `sources=`. Using all of
+   them gives exactly the stage 3 result.
+2. [x] Score fat area and muscle area in percent, beside the mislabeled share:
+   `score_areas()` in `src/usct/budget.py`.
 3. A rule for when to stop, tested on the stage 3 thighs.
 4. Tune stage 2 as hard as FWI: choose its smoothing for each number of transmits on
    practice bodies, never on the ones that count.

@@ -46,17 +46,26 @@ def score(speed, cell, truth):
     return 100 * np.mean(is_fat != truly_fat), 100 * is_fat.mean(), np.abs(speed - truth[inside]).mean()
 
 
-def stage2_map(thigh_data, water_data, lam=LAM, scanner=SMALL):
+def stage2_map(thigh_data, water_data, lam=LAM, scanner=SMALL, sources=None):
+    """Return the travel-time map. Only the sensors in `sources` fire; None means all.
+
+    The recordings always hold every shot, but shots that did not fire are not used.
+    """
     rows, cols = scanner.ring()
     x, y = (cols - scanner.n // 2) * scanner.dx, (rows - scanner.n // 2) * scanner.dx
     A, i, j = ray_matrix(x, y, CELL, 2 * round(scanner.radius / CELL) + 1)
-    return solve_map(A, time_shifts(thigh_data, water_data)[i, j], lam)
+    fired = np.isin(np.arange(scanner.n_sensors), range(scanner.n_sensors) if sources is None else sources)
+    shifts = time_shifts(thigh_data, water_data)
+    shifts = np.where(fired[i], shifts[i, j], shifts[j, i])  # a pair needs only one end to fire
+    heard = fired[i] | fired[j]
+    return solve_map(A[heard], shifts[heard], lam)
 
 
-def fwi_map(thigh_data, watch=None, radius=DIAMETER / 2, scanner=SMALL):
+def fwi_map(thigh_data, watch=None, radius=DIAMETER / 2, scanner=SMALL, sources=None):
     """Start from water and change only cells within `radius` of the center.
 
-    The default is the true skin outline.
+    The default is the true skin outline. Only the sensors in `sources` fire; None
+    means all. Every sensor always listens.
     """
     rows, cols = scanner.ring()
     n = scanner.n_sensors
@@ -64,9 +73,10 @@ def fwi_map(thigh_data, watch=None, radius=DIAMETER / 2, scanner=SMALL):
     can_change = np.hypot(away[:, None], away[None, :]) <= radius
     apart = np.abs(np.arange(n)[:, None] - np.arange(n)[None, :])
     use = np.minimum(apart, n - apart) >= SKIP
-    return invert(scanner.water().astype(np.float32), thigh_data, rows, cols, range(n),
+    sources = list(range(n) if sources is None else sources)
+    return invert(scanner.water().astype(np.float32), thigh_data[sources], rows, cols, sources,
                   ricker_pulse(scanner.n_steps, scanner.dt),
-                  can_change, n_updates=N_UPDATES, step=FIRST_STEP, watch=watch, use=use)
+                  can_change, n_updates=N_UPDATES, step=FIRST_STEP, watch=watch, use=use[sources])
 
 
 def main(draws):
