@@ -4,6 +4,9 @@ Run `python -m usct.sweep` (about 10 hours), or `python -m usct.sweep report` fo
 table of what has finished, or `python -m usct.sweep chart` for the main chart. Everything is saved as it finishes and is not run again,
 so after a crash or a closed laptop, run the same command to carry on.
 
+`python -m usct.sweep repeat` (about 4 hours) runs 11, 8 and 4 transmits again with two new
+noise draws on every body, and `python -m usct.sweep repeats` prints how they compare.
+
 The bodies, pass mark and settings were frozen before the first run. See step4.md.
 """
 import sys
@@ -35,6 +38,10 @@ TRANSMITS = (44, 22, 11, 8, 4)
 ALL_FIRE = ("leg05", "leg20", "cvf2020")  # these also run with all 88, at the very end
 JOBS = tuple((body, t) for body in ORDER for t in TRANSMITS) + tuple((body, 88) for body in ALL_FIRE)
 
+# Repeats near where FWI breaks. Draw 0 is the main sweep's noise.
+REPEAT_DRAWS, REPEAT_TRANSMITS = (1, 2), (11, 8, 4)
+REPEATS = tuple((body, t, draw) for draw in REPEAT_DRAWS for body in ORDER for t in REPEAT_TRANSMITS)
+
 # The pass mark: muscle area within 5%, at most 5% mislabeled, and fat area within 5% or
 # within 0.5 mm of average fat thickness, whichever allows more.
 LIMIT, FAT_SLACK = 5.0, 0.5e-3
@@ -42,6 +49,7 @@ LIMIT, FAT_SLACK = 5.0, 0.5e-3
 CHART = "step4_sweep.png"
 METHODS = {"FWI": "#257de0", "Stage 2, tuned": "#f47230", "Stage 2, stage 3's setting": "#00b894"}
 RECORDING, RESULT = "data/sweep_{}.npz", "data/sweep_{}_{}.npz"
+REPEAT_RESULT = "data/sweep_{}_{}_draw{}.npz"
 
 
 def leg_shapes():
@@ -87,8 +95,11 @@ def settings():
                  compare.FIRST_STEP, compare.SKIP, NOISE))
 
 
-def recordings(name):
-    """Return the noisy (water, body) recordings, scanning the body if needed. Each body has its own noise."""
+def recordings(name, draw=0):
+    """Return the noisy (water, body) recordings, scanning the body if needed.
+
+    Every body and draw has its own noise.
+    """
     path = Path(RECORDING.format(name))
     truth = true_map(name)
     if not path.exists():
@@ -101,13 +112,17 @@ def recordings(name):
         clean = saved["clean"]
     water = np.load(CT_RECORDINGS)["water_clean"]
     size = NOISE * water[0, THIGH.n_sensors // 2].max()
-    rng = np.random.default_rng([SHAPE_SEED, BODIES.index(name)])
+    rng = np.random.default_rng([SHAPE_SEED, BODIES.index(name)] + [draw] * (draw > 0))
     return [d + rng.normal(0, size, d.shape) for d in (water, clean)]
 
 
-def load(name, transmits):
+def result_path(name, transmits, draw=0):
+    return Path(REPEAT_RESULT.format(name, transmits, draw) if draw else RESULT.format(name, transmits))
+
+
+def load(name, transmits, draw=0):
     """Return a saved result, or None if it has not run."""
-    path = Path(RESULT.format(name, transmits))
+    path = result_path(name, transmits, draw)
     if not path.exists():
         return None
     with np.load(path) as saved:
@@ -129,13 +144,39 @@ def report(name, transmits, saved):
           f"J is {history[-1] / saved['noise_J']:.3f} times the noise", flush=True)
 
 
-def main():
-    for name, transmits in JOBS:
-        if load(name, transmits) is None:
-            water, body = recordings(name)
-            print(f"{name}: {transmits} transmits, running FWI...", flush=True)
-            save(RESULT.format(name, transmits), dict(rebuild(transmits, water, body), settings=settings()))
-            report(name, transmits, load(name, transmits))
+def main(jobs=None):
+    for name, transmits, *draw in jobs or JOBS:
+        if load(name, transmits, *draw) is None:
+            water, body = recordings(name, *draw)
+            print(f"{name}: {transmits} transmits, noise draw {draw[0] if draw else 0}, running FWI...", flush=True)
+            save(result_path(name, transmits, *draw),
+                 dict(rebuild(transmits, water, body), settings=settings()))
+            report(name, transmits, load(name, transmits, *draw))
+
+
+def compare_repeats():
+    """Print FWI's score for every body and noise draw, and how many bodies pass."""
+    draws = (0, *REPEAT_DRAWS)
+    for transmits in REPEAT_TRANSMITS:
+        print(f"FWI, {transmits} transmits: fat area error % (mislabeled %), * fails the pass mark")
+        passed, stage2, ran = [0] * len(draws), [0] * len(draws), [0] * len(draws)
+        for name in BODIES:
+            row = []
+            for d, draw in enumerate(draws):
+                saved = load(name, transmits, draw)
+                if saved is None:
+                    row.append(f"{'not run':>16}")
+                    continue
+                truth = true_map(name)
+                all_scores = scores(transmits, saved, truth)
+                fat, _, wrong = all_scores["FWI"]
+                good = passes(all_scores["FWI"], truth)
+                ran[d], passed[d] = ran[d] + 1, passed[d] + good
+                stage2[d] += any(passes(all_scores[m], truth) for m in METHODS if m != "FWI")
+                row.append(f"{fat:+8.1f} ({wrong:4.1f}){' ' if good else '*'}")
+            print(f"  {name:8}" + "".join(row))
+        for label, counts in (("FWI", passed), ("stage 2", stage2)):
+            print(f"  {label} passes: " + ", ".join(f"draw {d} {n} of {k}" for d, n, k in zip(draws, counts, ran)))
 
 
 def report_all():
@@ -198,4 +239,6 @@ def chart():
 
 
 if __name__ == "__main__":
-    {"report": report_all, "chart": chart}.get("".join(sys.argv[1:]), main)()
+    commands = {"": main, "report": report_all, "chart": chart, "repeat": lambda: main(REPEATS),
+                "repeats": compare_repeats}
+    commands[" ".join(sys.argv[1:])]()

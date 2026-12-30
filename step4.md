@@ -231,7 +231,8 @@ Written down before the first sweep run.
    part of the same recording, so there is nothing to rescan.
 8. [x] Run every body, transmit count and method: `python -m usct.sweep`. Save each result as it finishes, so a crash
    or a closed laptop loses only one run.
-9. Repeat with other noise draws near the breaking point.
+9. [x] Repeat with other noise draws near the breaking point: `python -m usct.sweep repeat`, on all
+   12 bodies with 11, 8 and 4 transmits. `python -m usct.sweep repeats` compares them.
 
 ### What the sweep showed
 
@@ -263,6 +264,33 @@ Bodies where FWI passed, without being given the outline:
 - **Stage 2 never passes** without an outline, on any body at any count, with either setting.
 - **Limits:** one noise draw per body, made-up shapes for ten of the twelve, and both CT legs from
   one woman.
+
+### What the repeats showed
+
+Two new noise draws. Everything else was the same. Bodies where FWI passed the frozen mark:
+
+| Transmits | Main sweep | New draw 1 | New draw 2 | Together |
+|---|---|---|---|---|
+| 11 | 12 of 12 | 12 of 12 | 12 of 12 | 36 of 36 |
+| 8 | 12 of 12 | 11 of 12 | 11 of 12 | 34 of 36 |
+| 4 | 6 of 12 | 9 of 12 | 7 of 12 | 22 of 36 |
+
+- **11 was enough on every body, in all three draws.** The closest call is the 5 mm leg: +5.8%,
+  +9.0% and +6.6% against its 9.6% limit. It would fail a plain 5% mark every time. The 11 runs
+  were added after seeing the 9 mm leg fail at 8.
+- **"8 is enough on every body" does not hold.** The 9 mm leg failed at 8 in both new draws, with
+  +6.0% and +6.9% against its 5.5% limit. That is about 0.6 mm of thickness.
+- **The drop between 8 and 4 is real:** 2 failures in 36 runs, against 14.
+- **Fat thickness matters most.** The three legs under 10 mm pass 7 of 9 runs at 8 and 1 of 9 at 4.
+  The other nine bodies pass 27 of 27 at 8 and 21 of 27 at 4. This split was made after seeing the
+  results.
+- **The 5 mm leg's 0.2% at 8 was luck.** The new draws gave -4.5% and -1.8%, all with about 3%
+  mislabeled. It still passed every time.
+- **At 4, noise decides some bodies.** The 5 mm leg, the 9 mm leg and cvf2120 always fail. The 7 mm
+  leg, 15 mm leg, 25 mm leg and cvf2020 pass on some draws and fail on others.
+- Given the true outline, FWI passed all 108 of these runs. Stage 2 passed none without it.
+- 88, 44 and 22 transmits still have only one draw each. The 5 mm leg failed at 44 and 22 and the
+  7 mm leg at 44, so by the frozen rule there is still no clean breaking point.
 
 **What else breaks it, one at a time**
 

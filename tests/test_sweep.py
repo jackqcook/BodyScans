@@ -49,7 +49,7 @@ def test_pass_mark_by_hand():
 def test_restart_skips_finished_runs_and_never_mixes_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(sweep, "RESULT", str(tmp_path / "{}_{}.npz"))
     monkeypatch.setattr(sweep, "JOBS", (("leg05", 8), ("leg05", 4)))
-    monkeypatch.setattr(sweep, "recordings", lambda name: (None, None))
+    monkeypatch.setattr(sweep, "recordings", lambda *a: (None, None))
     monkeypatch.setattr(sweep, "report", lambda *a: None)
     ran = []
 
@@ -68,3 +68,23 @@ def test_restart_skips_finished_runs_and_never_mixes_settings(tmp_path, monkeypa
     monkeypatch.setattr(sweep.budget, "MIN_DROP", 0.5)
     with pytest.raises(ValueError, match="other settings"):
         sweep.main()
+
+
+def test_repeats_get_new_noise_and_their_own_files(tmp_path, monkeypatch):
+    assert len(set(sweep.REPEATS)) == 12 * 3 * 2
+    paths = {sweep.result_path(*job) for job in sweep.JOBS + sweep.REPEATS}
+    assert len(paths) == len(sweep.JOBS) + len(sweep.REPEATS)  # nothing is overwritten
+
+    quiet = np.ones((88, 88, 4))
+    np.savez(tmp_path / "ct.npz", water_clean=quiet)
+    monkeypatch.setattr(sweep, "CT_RECORDINGS", tmp_path / "ct.npz")
+    monkeypatch.setattr(sweep, "RECORDING", str(tmp_path / "{}.npz"))
+    monkeypatch.setattr(sweep, "measure", lambda body, scanner: quiet)
+    noise = [sweep.recordings(name, draw)[1] - 1 for name in ("leg05", "leg07") for draw in (0, 1, 2)]
+    for i, one in enumerate(noise):
+        assert one.std() == pytest.approx(sweep.NOISE, rel=0.05)
+        for other in noise[:i]:
+            assert abs(np.corrcoef(one.ravel(), other.ravel())[0, 1]) < 0.03
+    # The main sweep's noise has not changed.
+    old = np.random.default_rng([sweep.SHAPE_SEED, 0]).normal(0, sweep.NOISE, (2, *quiet.shape))[1]
+    np.testing.assert_allclose(noise[0], old, atol=1e-12)
