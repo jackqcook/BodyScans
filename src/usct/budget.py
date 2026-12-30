@@ -5,16 +5,20 @@ from usct.__main__ import CUTOFF
 from usct.bodies import FAT_SPEED, MUSCLE_SPEED
 from usct.compare import SKIP
 
-# Stage 2's settings for each number of transmits, chosen by practice.py on three
-# round practice thighs: (LAM, skin contrast in m/s, LAM if given the true outline).
+# Stage 2's settings for each number of transmits, chosen by practice.py on three made-up
+# practice legs: (LAM, skin finder, LAM if given the true outline). A skin finder is
+# the (contrast in m/s, smooth in m, window in degrees) that skin.find_skin() takes.
 STAGE2_SETTINGS = {
-    88: (1e-5, 20, 1e-3),
-    44: (10**-4.5, 20, 1e-5),
-    22: (1e-3, 20, 10**-3.5),
-    11: (10**-3.5, 25, 10**-4.5),
-    8: (1e-4, 25, 10**-4.5),
-    4: (10**-3.5, 15, 1e-5),
+    88: (1e-4, (20, 0, 15), 10**-4.5),
+    44: (1e-4, (20, 0, 15), 1e-6),
+    22: (10**-2.5, (10, 3e-3, 15), 1e-6),
+    11: (1e-5, (20, 3e-3, 15), 10**-4.5),
+    8: (10**-5.5, (20, 3e-3, 15), 10**-4.5),
+    4: (10**-3.5, (15, 0, 15), 1e-3),
 }
+
+# FWI's skin finder for every number of transmits, chosen by practice_fwi.py.
+FWI_SKIN = (25, 1e-3, 15)
 
 # When FWI stops. None of this uses the true map.
 MAX_UPDATES = 30  # a safety limit

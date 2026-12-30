@@ -26,7 +26,20 @@ AWAY = offsets(FINE.n, FINE.dx)
 FROM_CENTER = np.hypot(AWAY[:, None], AWAY[None, :])
 
 
-def find_skin(speed, fine=FINE, clear=CLEAR, contrast=(1500 - FAT_SPEED) / 2):
+def blur(speed, width, cell):
+    """Average nearby cells with a bell curve. `width` is its standard deviation in meters."""
+    if width == 0:
+        return speed
+    reach = int(np.ceil(3 * width / cell))
+    weights = np.exp(-0.5 * (np.arange(-reach, reach + 1) * cell / width) ** 2)
+    weights /= weights.sum()
+    for axis in (0, 1):
+        # Water surrounds everything, so 1500 m/s is right beyond the edges too.
+        speed = 1500 + np.apply_along_axis(np.convolve, axis, speed - 1500, weights, mode="same")
+    return speed
+
+
+def find_skin(speed, fine=FINE, clear=CLEAR, contrast=(1500 - FAT_SPEED) / 2, smooth=0, window=0):
     """Return a True/False map of the body, found from a speed map on the fine grid.
 
     Everything farther than `clear` from the center is known to be water.
@@ -34,14 +47,24 @@ def find_skin(speed, fine=FINE, clear=CLEAR, contrast=(1500 - FAT_SPEED) / 2):
     Looks inward from the sensors along 720 directions. The skin is the first place
     the speed differs from water by `contrast` m/s, normally halfway from water to fat. Assumes one
     body that covers the center, with no deep folds.
+
+    Two options stop specks in the water from passing for skin. `smooth` blurs the map
+    first, by that many meters. `window` then replaces each direction's skin distance
+    with the median within that many degrees on either side, since real skin does not
+    jump in and out. Both are off by default, which is what stage 3 used.
     """
-    different = np.abs(speed - 1500) > contrast
+    different = np.abs(blur(speed, smooth, fine.dx) - 1500) > contrast
     angles = np.linspace(-np.pi, np.pi, 721)
     radii = np.arange(0, clear, fine.dx / 2)
     center = fine.n // 2
     rows = center + np.rint(radii * np.sin(angles)[:, None] / fine.dx).astype(int)
     cols = center + np.rint(radii * np.cos(angles)[:, None] / fine.dx).astype(int)
     skin = (different[rows, cols] * radii).max(axis=1)  # the outermost hit
+    if window:
+        reach = round(window * 2)  # directions are half a degree apart
+        around = np.arange(720)[:, None] + np.arange(-reach, reach + 1)
+        skin = np.median(skin[:720][around % 720], axis=1)
+        skin = np.append(skin, skin[0])
     away = offsets(fine.n, fine.dx)
     here = np.arctan2(away[:, None], away[None, :])
     return np.hypot(away[:, None], away[None, :]) <= np.interp(here, angles, skin)

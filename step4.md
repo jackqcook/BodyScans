@@ -125,17 +125,85 @@ or both, and the write-up must say which.
    reaches the noise level, or falls by less than 0.2% over 3 updates, or after 30 updates.
    The first try, 2%, stopped too early when few sensors fired.
 4. [x] Tune stage 2 as hard as FWI: `python -m usct.practice` chooses its smoothing and skin
-   contrast for each number of transmits, on three round practice thighs (6, 14 and 24 mm
-   of fat). The choices are frozen in `STAGE2_SETTINGS`. **Even tuned, and with every
-   transmit, its worst error averages 38% without an outline,** because it draws the fat
-   ring outside the real skin. So also report it given the true outline (34%), and say so.
-   Round thighs are hard for stage 2: it was within 5% on the CT thigh in stage 3
+   finder for each number of transmits, on three made-up legs (6, 14 and 24 mm of fat on
+   average, off-center, with uneven fat). The choices are frozen in `STAGE2_SETTINGS`.
+   **Even tuned, and with every transmit, its worst error averages 31% without an outline**
+   (22% with it), because it draws the fat ring in the wrong place.
 
 **Pilot, on one CT thigh**
 
-5. Run 88, 44, 22, 11, 8 and 4 transmits. Compare with your prediction from derivation 1.
-6. Fix anything the pilot shows is wrong. **Then write down the pass mark, the bodies and
+5. [x] Run 88, 44, 22, 11, 8 and 4 transmits: `python -m usct.pilot`. No prediction was
+   written down before it ran. See "What the pilot showed" below.
+6. [ ] Fix anything the pilot shows is wrong. **Then write down the pass mark, the bodies and
    the settings, and freeze them.**
+   - [x] Skin finder: specks in the water passed for skin. It now blurs the map by 1 mm and
+     takes the median over 15 degrees each way. `python -m usct.practice_fwi` chose this on the
+     practice thighs.
+   - [x] Stage 2's tuning did not carry over from round thighs to a real leg, so it is now
+     tuned on made-up legs. FWI's skin finder was chosen on the round ones and not changed.
+   - [x] Check the frozen skin finder on the made-up legs: `python -m usct.practice_fwi legs`
+   - [ ] Pass mark, bodies and settings frozen
+
+### What the pilot showed
+
+FWI on CT thigh cvf2060, one noise draw, no outline given:
+
+| Transmits | Fat area, old finder | Fat area, new finder | Muscle area, new | Mislabeled, new |
+|---|---|---|---|---|
+| 88 | +1.2% | +1.0% | -0.7% | 2.5% |
+| 44 | +0.8% | +0.7% | -0.6% | 2.5% |
+| 22 | +1.5% | +0.6% | -0.6% | 2.3% |
+| 11 | +5.2% | +0.5% | -0.6% | 2.7% |
+| 8 | +11.6% | +1.1% | -0.7% | 2.6% |
+| 4 | +36.4% | +1.8% | -0.1% | 4.9% |
+
+- **With the new finder, FWI passes at every count, so this thigh has no breaking point yet.**
+  The pilot showed that the finder needed fixing, so this is not an independent test.
+- **Thin fat breaks sooner.** Largest of the three errors on the practice thighs, which also
+  chose the finder, so these are slightly flattering:
+
+  | Fat | 11 transmits | 8 | 4 |
+  |---|---|---|---|
+  | 6 mm | 7.4% | 6.5% | 14.5% |
+  | 14 mm | 3.5% | 2.0% | 7.3% |
+  | 24 mm | 1.0% | 0.7% | 8.8% |
+
+- **Stage 2 passes only with stage 3's setting, at 88 (+4.5%) and 44 (+2.0%),** with about 8%
+  mislabeled. That setting misses nearly all the fat on the 6 mm practice leg, so it only suits
+  thick fat. The largest of stage 2's three errors here, with each tuning:
+
+  | Transmits | Tuned on circles | Tuned on legs | Stage 3's setting |
+  |---|---|---|---|
+  | 88 | 40.7% | 14.2% | 8.3% |
+  | 44 | 14.0% | 13.4% | 7.7% |
+  | 22 | 24.1% | 22.9% | 11.8% |
+  | 11 | 23.1% | 18.0% | 32.5% |
+  | 8 | 26.9% | 21.2% | 35.6% |
+  | 4 | 40.6% | 39.9% | 83.2% |
+
+  Report both settings in the sweep, so stage 2 gets its best chance.
+
+### Checking FWI on the made-up legs
+
+The skin finder was frozen first, so these legs did not help choose it. Fat area error, with
+the mislabeled share in brackets. Muscle area was within 1.1%, except +3.4% on the 14 mm leg
+with 4 transmits.
+
+| Average fat | 11 transmits | 8 | 4 |
+|---|---|---|---|
+| 6 mm | **+7.2%** (1.4%) | +0.3% (2.8%) | **-9.5%** (7.3%) |
+| 14 mm | +2.0% (1.1%) | +3.4% (1.9%) | **+24.4%** (18.6%) |
+| 24 mm | +1.1% (0.9%) | +2.2% (1.4%) | **+10.6%** (6.8%) |
+
+- **FWI breaks between 8 and 4 transmits on all three legs.** The CT thigh passed at 4, so one
+  body is not enough to find the breaking point.
+- **What breaks first is the skin edge.** Given the true outline, every fat area error is
+  within 4%, though that hides any mistake outside the skin.
+- **6 mm fails at 11 but passes at 8.** At 8 the skin is too far out in some places and too far
+  in at others, which cancels: more of the leg is mislabeled than at 11.
+- **5% is very strict for thin fat.** 5% of 6 mm is 0.3 mm, half of one 0.6 mm cell.
+- The 14 mm run with 4 transmits stalled with J 6% above the noise. We have not tested whether
+  more updates would help.
 
 **The main sweep**
 
@@ -161,9 +229,9 @@ updates, so these estimates allow for more than 12:
 
 | Run | Time |
 |---|---|
-| Pilot: one body, one method, six transmit counts | 60 to 90 minutes |
-| Sweep: 10 bodies, one FWI start | 10 to 15 hours, so overnight |
-| The same with both FWI starts | 20 to 30 hours |
+| Pilot: one body, one method, six transmit counts | took 70 minutes |
+| Sweep: 10 bodies, one FWI start | about 12 hours, so overnight |
+| The same with both FWI starts | about 24 hours |
 | Each extra noise draw | the same again |
 
 Travel time alone adds almost nothing. The plan suggests a RunPod GPU for sweeps, but that
