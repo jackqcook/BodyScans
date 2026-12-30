@@ -294,8 +294,40 @@ Two new noise draws. Everything else was the same. Bodies where FWI passed the f
 
 **What else breaks it, one at a time**
 
-10. **Repeatability:** move and turn the body a few millimeters and scan again. How much do
+10. [x] **Repeatability:** move and turn the body a few millimeters and scan again. How much do
     the numbers change? For someone scanned every month, this may matter most.
+    `python -m usct.moved` runs it and `python -m usct.moved report` prints the table.
+    Frozen before the first run:
+    - **Legs:** 5, 9 and 15 mm of fat, and cvf2120. cvf2020 is too wide to move safely.
+    - **Visits:** six per leg, each shifted up to 5 mm in a random direction, turned up to 5
+      degrees either way, and given new noise. 11 transmits, FWI only, same settings as the sweep.
+    - **Compared with:** the three scans of each leg that did not move, which show the noise alone.
+      Three is few, so that comparison is rough.
+    - **What it reports:** the standard deviation of the fat and muscle area errors from visit to
+      visit, and 2.77 times that. Two visits differ by less than that 95% of the time when
+      nothing has changed, so a bigger change is probably real.
+    - **It passes** if all 24 visits pass the sweep's pass mark. There is no pass mark for the spread.
+### What moving the leg showed
+
+All 24 visits passed. Fat area error, and its standard deviation from visit to visit:
+
+| Leg | Average error, moved | Average, still | Spread, moved | Spread, still | Smallest real change in fat |
+|---|---|---|---|---|---|
+| 5 mm | +8.0% | +7.2% | 1.26 | 1.67 | 3.5% |
+| 9 mm | +3.7% | +3.6% | 0.70 | 0.96 | 1.9% |
+| 15 mm | +1.9% | +1.8% | 0.43 | 0.54 | 1.2% |
+| cvf2120 | +1.2% | +1.3% | 0.30 | 0.19 | 0.8% |
+
+- **Moving the leg adds no spread we can see beyond the noise.** With three still scans per leg, a
+  small effect could be hidden.
+- **The smallest real change is about 0.18 mm of average fat on all four legs.** Pooling the legs,
+  the range that fits the data is about 0.14 to 0.26 mm. For muscle it is at most 0.5% of the area.
+- **FWI is off by a steady amount, and that mostly cancels between visits.** The 5 mm leg reads
+  about 8% too fat every time, but its visits agree within 3.2 points.
+- The 5 mm leg came close to its 9.6% limit twice, at +9.3%. It would fail a plain 5% every time.
+- **Not tested:** legs that really gained or lost fat, a leg that changes shape when it is moved or
+  squeezed, tilting or sliding it along its length, and water at another temperature.
+
 11. **Sensor position errors:** 0.1, 0.5 and 1 mm.
 12. **Frequency:** lower and higher pulses.
 13. **Bone:** put it back and see what happens.
