@@ -57,14 +57,19 @@ def leg_body(mm):
     `mm` is the average fat thickness. It varies by 40% either way around the leg. A
     seam of fat 3 mm wide runs into the muscle, as between real muscles.
     """
-    tall, wide, (down, right), (size, bumps), thickest = LEGS[mm]
+    return draw_leg(mm, *LEGS[mm])
+
+
+def draw_leg(mm, tall, wide, center, bump, thickest, uneven=0.4):
+    """Return a leg as in leg_body(), from a shape described as in LEGS."""
+    (down, right), (size, bumps) = center, bump
     fine = finer(THIGH)
     away = offsets(fine.n, fine.dx)
     y, x = away[:, None] - down, away[None, :] - right
     r, angle = np.hypot(y, x), np.arctan2(y, x)
     skin = (1 + size * np.cos(bumps * angle)) / np.hypot(np.sin(angle) / tall, np.cos(angle) / wide)
     turn = angle - np.radians(thickest)
-    muscle_edge = skin - mm * 1e-3 * (1 + 0.4 * np.cos(turn))
+    muscle_edge = skin - mm * 1e-3 * (1 + uneven * np.cos(turn))
     seam = (np.abs(r * np.sin(turn)) < 1.5e-3) & (np.cos(turn) > 0) & (r > 0.5 * muscle_edge)
     body = np.where(r <= skin, FAT_SPEED, 1500.0)
     return np.where((r <= muscle_edge) & ~seam, MUSCLE_SPEED, body)

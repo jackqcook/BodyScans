@@ -91,18 +91,18 @@ Averaging N independent measurements shrinks random error like 1 / sqrt(N).
 
 Write each choice and a one-line reason in `NOTES.md`, **before the full sweep**.
 
-- [ ] **Pass mark.** The plan says fat area and muscle area both within 5%. Suggested
+- [x] **Pass mark.** The plan says fat area and muscle area both within 5%. Suggested
       addition: at most 5% mislabeled, so canceling mistakes cannot pass. (FWI scored
       2.9% on the CT thigh with every transmit.)
-- [ ] **Breaking point.** Suggested: the fewest transmits where **every** body passes, and
+- [x] **Breaking point.** Suggested: the fewest transmits where **every** body passes, and
       where every larger number passes too. Report the worst body, not only the average.
-- [ ] **When FWI stops.** 12 updates was chosen with all transmits. Fewer transmits may
+- [x] **When FWI stops.** 12 updates was chosen with all transmits. Fewer transmits may
       need more or fewer. Use a rule that does not need the true answer, such as stopping
       when J reaches the noise level or stops falling. Then use it for every run.
-- [ ] **Bodies.** At least 10. See the warning below.
-- [ ] **Methods.** The plan compares travel time alone, FWI from water, and FWI starting
+- [x] **Bodies.** At least 10. See the warning below.
+- [x] **Methods.** The plan compares travel time alone, FWI from water, and FWI starting
       from the travel-time map.
-- [ ] **Bone.** Keep it as muscle for the main sweep, or include it? Suggested: muscle for
+- [x] **Bone.** Keep it as muscle for the main sweep, or include it? Suggested: muscle for
       the sweep, then one separate test with bone.
 
 ### A warning about bodies
@@ -134,7 +134,7 @@ or both, and the write-up must say which.
 
 5. [x] Run 88, 44, 22, 11, 8 and 4 transmits: `python -m usct.pilot`. No prediction was
    written down before it ran. See "What the pilot showed" below.
-6. [ ] Fix anything the pilot shows is wrong. **Then write down the pass mark, the bodies and
+6. [x] Fix anything the pilot shows is wrong. **Then write down the pass mark, the bodies and
    the settings, and freeze them.**
    - [x] Skin finder: specks in the water passed for skin. It now blurs the map by 1 mm and
      takes the median over 15 degrees each way. `python -m usct.practice_fwi` chose this on the
@@ -142,7 +142,7 @@ or both, and the write-up must say which.
    - [x] Stage 2's tuning did not carry over from round thighs to a real leg, so it is now
      tuned on made-up legs. FWI's skin finder was chosen on the round ones and not changed.
    - [x] Check the frozen skin finder on the made-up legs: `python -m usct.practice_fwi legs`
-   - [ ] Pass mark, bodies and settings frozen
+   - [x] Pass mark, bodies and settings frozen: see "Frozen for the main sweep" below
 
 ### What the pilot showed
 
@@ -205,13 +205,64 @@ with 4 transmits.
 - The 14 mm run with 4 transmits stalled with J 6% above the noise. We have not tested whether
   more updates would help.
 
+### Frozen for the main sweep
+
+Written down before the first sweep run.
+
+- **Pass mark:** muscle area within 5%, at most 5% mislabeled, and fat area within 5% **or**
+  within 0.5 mm of average fat thickness, whichever allows more. That gives 9.6% at 5 mm of fat,
+  6.9% at 7 mm, 5.5% at 9 mm, and 5% from 11 mm up. The 0.5 mm was added after the 6 mm practice leg missed
+  5% at 11 transmits, so the write-up must also give the results under the plan's plain 5%.
+- **Breaking point:** the fewest transmits where every body passes, and where every larger
+  number passes too.
+- **Bodies (12):** ten made-up legs with 5, 7, 9, 11, 13, 15, 17, 20, 22 and 25 mm of fat, with
+  shapes from a fixed random seed, and the other leg of CT slices cvf2020 and cvf2120. Both CT
+  legs are from one woman, and the pilot used her opposite leg, so they are not independent people.
+- **Transmits:** 44, 22, 11, 8 and 4 on every body, and 88 on `leg05`, `leg20` and `cvf2020`.
+  88 sensors cannot be spaced evenly for 5, 6 or 7 transmits.
+- **Methods:** FWI from water, and stage 2 with both its tuned setting and stage 3's. Neither is
+  given the outline. FWI starting from the travel-time map is left for later.
+- **Noise:** one draw for each body, different for every body. Bone counts as muscle.
+- **Settings:** `STAGE2_SETTINGS`, `FWI_SKIN` and the stopping rule in `budget.py`.
+
 **The main sweep**
 
-7. Build the bodies, and record each one once with all 88 transmits. Smaller scans reuse
+7. [x] Build the bodies, and record each one once with all 88 transmits. Smaller scans reuse
    part of the same recording, so there is nothing to rescan.
-8. Run every body, transmit count and method. Save each result as it finishes, so a crash
+8. [x] Run every body, transmit count and method: `python -m usct.sweep`. Save each result as it finishes, so a crash
    or a closed laptop loses only one run.
 9. Repeat with other noise draws near the breaking point.
+
+### What the sweep showed
+
+63 runs in 8 hours 40 minutes. `python -m usct.sweep report` prints every score, and
+`python -m usct.sweep chart` draws `step4_sweep.png`. No prediction was in `NOTES.md` when it finished.
+
+Bodies where FWI passed, without being given the outline:
+
+| Transmits | Frozen pass mark | Plain 5% | Largest fat area error | What failed the frozen mark |
+|---|---|---|---|---|
+| 88 (3 bodies) | 3 of 3 | 2 of 3 | 7.6% | |
+| 44 | 10 of 12 | 10 of 12 | 10.0% | 5 mm, 7 mm |
+| 22 | 11 of 12 | 10 of 12 | 10.5% | 5 mm |
+| **11** | **12 of 12** | 11 of 12 | 5.8% | |
+| **8** | **12 of 12** | **12 of 12** | 4.8% | |
+| 4 | 6 of 12 | 6 of 12 | 13.9% | 5, 7, 9, 15, 25 mm, cvf2120 |
+
+- **By the frozen definition there is no clean breaking point.** It asks that every larger count
+  passes too, and the thinnest legs fail at 44 and 22. Changing that definition now would be
+  choosing the rule after seeing the answer, so report it as it is.
+- **Running out of transmits shows up between 8 and 4.** Failures jump from 0 to 6 of 12.
+- **The misses at 44 and 22 are not from too little data.** FWI draws the fat 0.1 to 0.5 mm too
+  thick on every body at those counts. That is 10% of a 5 mm layer and 1% of a 20 mm one. The
+  misses are small: 10.0% and 10.5% against a limit of 9.6%, and 6.95% against 6.93%.
+- **Thin legs doing better at 8 is probably luck.** On the 5 mm leg the mislabeled share rises from
+  1.6% to 2.8% while the area error falls to 0.2%, so mistakes cancel.
+- **The skin edge breaks first.** Given the true outline, FWI passes on every body at every count,
+  with fat area within 4.7%. That hides any mistake outside the skin.
+- **Stage 2 never passes** without an outline, on any body at any count, with either setting.
+- **Limits:** one noise draw per body, made-up shapes for ten of the twelve, and both CT legs from
+  one woman.
 
 **What else breaks it, one at a time**
 
@@ -230,8 +281,8 @@ updates, so these estimates allow for more than 12:
 | Run | Time |
 |---|---|
 | Pilot: one body, one method, six transmit counts | took 70 minutes |
-| Sweep: 10 bodies, one FWI start | about 12 hours, so overnight |
-| The same with both FWI starts | about 24 hours |
+| Sweep: 12 bodies, one FWI start, 88 transmits on only 3 | about 10 hours, so overnight |
+| The same with both FWI starts | about 20 hours |
 | Each extra noise draw | the same again |
 
 Travel time alone adds almost nothing. The plan suggests a RunPod GPU for sweeps, but that
