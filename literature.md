@@ -30,7 +30,7 @@ muscle area. That was about a dozen web searches, so say "we did not find", not 
   limit, which body breaks first, and how small a change between visits can be trusted.
 - **Bone is the biggest warning.** Sun et al. report that ordinary FWI starting from water, which
   is what we do, struggles with bone at 0.25 MHz and up. Lower frequencies should help, and ours is
-  100 kHz, but step 13 has to show it.
+  100 kHz, but step 13 still failed with bone on every leg.
 - **Our frequency is low.** Their thigh data covers 0.25 to 1.2 MHz. Ask whether a real device can
   send 100 kHz well, because our result may depend on it (step 12).
 - **Real scanners calibrate.** If step 11 fails, the next question is how well a water scan can

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from matplotlib.pyplot import imread
 
-from usct.bodies import FAT_SPEED, MUSCLE_SPEED
+from usct.bodies import BONE_SPEED, FAT_SPEED, MUSCLE_SPEED
 from usct.compare import offsets
 
 FOLDER = Path("data/visible_human")
@@ -74,11 +74,12 @@ def one_thigh(hu):
     return thigh, fill_holes((hu > BONE_HU) & near & thigh)
 
 
-def ct_thigh_map(hu, pixel, scanner, water_speed=1500.0):
+def ct_thigh_map(hu, pixel, scanner, water_speed=1500.0, keep_bone=False):
     """Return a speed map of the thigh, centered in the scanner's ring.
 
     Two simplifications: bone and marrow become muscle, and skin, which looks like
-    muscle on CT, counts as part of the fat layer.
+    muscle on CT, counts as part of the fat layer. With keep_bone, the femur stays, with
+    marrow at the speed of fat.
     """
     thigh, bone = one_thigh(hu)
     rows, cols = np.nonzero(thigh)
@@ -98,4 +99,7 @@ def ct_thigh_map(hu, pixel, scanner, water_speed=1500.0):
     is_fat = redraw(np.where(thigh, np.where(bone, 30, hu), -120)) < FAT_HU
     deep = peel(inside, round(SKIN_DEPTH / scanner.dx))
     speed = np.where(is_fat | ~deep, FAT_SPEED, MUSCLE_SPEED)
+    if keep_bone:
+        shell = redraw((bone & (hu > BONE_HU)).astype(float)) >= 0.5
+        speed = np.where(redraw(bone.astype(float)) >= 0.5, np.where(shell, BONE_SPEED, FAT_SPEED), speed)
     return np.where(inside, speed, water_speed)

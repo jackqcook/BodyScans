@@ -1,7 +1,8 @@
 """Stage 4, after step 11: can a scan of plain water find the misplaced sensors?
 
 Run `python -m usct.calibrated` (about 45 minutes), or `python -m usct.calibrated report` for
-the table of what has finished. Each scan is saved as it finishes and is not run again.
+the table of what has finished. `python -m usct.calibrated perfect` (about 20 minutes)
+calibrates sensors that were never misplaced. Each scan is saved as it finishes and is not run again.
 
 The sensors and leg recordings are the ones that failed in misplaced.py. First the same
 sensors scan plain water. How early or late each pulse arrives, compared with a simulated
@@ -126,8 +127,8 @@ def report_scan(name, error, saved):
           f"J is {saved['history'][-1] / saved['noise_J']:.2f} times the noise)", flush=True)
 
 
-def main():
-    for error in ERRORS:
+def main(errors=ERRORS):
+    for error in errors:
         for name in BODIES:
             if load(name, error) is None:
                 print(f"{name}: sensors {error * 1e3:.1f} mm off, scanning water, then the leg...", flush=True)
@@ -139,11 +140,11 @@ def main():
 
 
 def report():
-    for error in ERRORS:
+    for error in (0.0, *ERRORS):
         for name in BODIES:
             if (saved := load(name, error)) is not None:
                 report_scan(name, error, saved)
 
 
 if __name__ == "__main__":
-    {"": main, "report": report}[" ".join(sys.argv[1:])]()
+    {"": main, "perfect": lambda: main((0.0,)), "report": report}[" ".join(sys.argv[1:])]()

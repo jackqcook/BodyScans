@@ -397,8 +397,115 @@ table. Frozen before the first run:
 - **Limits:** one set of directions per leg, water speed known exactly, and sensors that differ only
   in position.
 
-12. **Frequency:** lower and higher pulses.
-13. **Bone:** put it back and see what happens.
+**Testing that guess:** `python -m usct.calibrated perfect` calibrates perfect sensors on the same
+four legs. Written before running: if the guess is right, the fat error shrinks on all four legs.
+
+It did shrink on all four, so the guess holds up:
+
+| Leg | Fat error, not calibrated | Calibrated | Muscle error, not calibrated | Calibrated |
+|---|---|---|---|---|
+| 5 mm | +5.8% | -2.7% | -0.6% | -0.4% |
+| 9 mm | +2.6% | +1.6% | -0.5% | -0.3% |
+| 15 mm | +1.8% | +0.4% | -0.7% | -0.3% |
+| cvf2120 | +1.4% | +0.7% | -0.9% | -0.4% |
+
+- **At least part of "FWI draws fat too thick" comes from our two grids, not from FWI.** The main
+  sweep, the repeats and step 10 were not calibrated, so they include it.
+- The 5 mm leg went from too thick to too thin, and its mislabeled share rose from 1.5% to 2.0%, so
+  thin fat is still the least certain.
+- This may be why 44 and 22 transmits failed on the thinnest legs. We did not rerun those.
+
+12. [ ] **Frequency:** lower and higher pulses. Not done. Left for later, see the end.
+13. [x] **Bone:** put it back and see what happens.
+    `python -m usct.tissue` runs it, with varied tissue speeds as a second test, and
+    `python -m usct.tissue report` prints the table.
+
+    **Tried first on the pilot leg, cvf2060, which does not count.** Without bone it had +0.5% fat
+    area error and 2.7% mislabeled. With bone:
+
+    | FWI | Fat area | Mislabeled | Final J | Fastest speed it drew |
+    |---|---|---|---|---|
+    | Usual time steps | **+18.2%** | **14.9%** | 1.70 times the noise | 1,837 m/s, the most it can simulate |
+    | Steps half as long | **+19.3%** | **15.2%** | 1.69 times the noise | 2,040 m/s, though bone is 3,183 |
+
+    Shorter steps remove the speed limit but do not fix it, so the limit was not the main problem.
+    Nothing else was tried. Frozen after that, before the main run:
+    - **Bone, 5 legs:** the four from step 10 and cvf2020. CT legs get their real femur, made-up legs
+      a round one 28 mm across with 13 mm of marrow. FWI uses the shorter steps.
+    - **Varied tissue, 4 legs, no bone:** each leg draws its average fat speed from 1440 to 1470 m/s
+      and muscle from 1555 to 1600, plus random patches of 10 and 15 m/s. Usual FWI.
+    - **Both:** 11 transmits, the sweep's noise and skin finder, perfect sensors, no calibration.
+    - **Scoring:** the sweep's pass mark, against the leg without bone, so bone and marrow count as
+      muscle. **Each test passes** if all its legs pass.
+    - **Expected:** bone fails, going by the pilot leg.
+
+### What bone and varied tissue showed
+
+**Both tests fail.** Bone fails on all five legs, and varied tissue on three of four. Fat area
+error, with the mislabeled share in brackets:
+
+| Leg | Uniform, no bone (main sweep) | With bone | Varied tissue |
+|---|---|---|---|
+| 5 mm | +5.8% (1.5%) | **+31.0%** (6.8%) | **-22.6%** (3.9%) |
+| 9 mm | +2.6% (0.9%) | **+14.1%** (4.2%) | **-15.7%** (3.9%) |
+| 15 mm | +1.8% (0.9%) | **+14.7%** (6.4%) | **-14.7%** (5.9%) |
+| cvf2120 | +1.4% (2.7%) | **+12.4%** (10.5%) | +1.2% (3.3%) |
+| cvf2020 | +0.6% (2.2%) | **+10.1%** (8.2%) | not run |
+
+Muscle area stayed within 2.6% in all nine scans. Given the true outline, all nine would pass, with
+fat within 4.8%. That hides mistakes outside the skin, so it does not count as a pass.
+
+**Bone**
+- FWI never matches the recordings: J ends 1.35 to 1.84 times the noise. It draws nothing faster
+  than 1,973 m/s, though bone is 3,183.
+- The likely reason is cycle skipping. Sound through bone arrives so early that FWI lines up the
+  wrong peaks of the wave. We did not check this directly.
+- FWI puts streaks across the leg and false specks in the water, and the skin finder takes some for skin.
+
+**Varied tissue**
+- **FWI itself did well.** J reaches the noise on all four legs. The skin finder is what failed.
+- The finder calls something skin when it is 25 m/s slower than water, so below 1,475 m/s. That is
+  halfway to fat at exactly 1,450. The three legs that failed have fat averaging 1,465 to 1,469
+  m/s, so slices of real fat at the skin were called water. The one that passed averages 1,445.
+- **So the finder was quietly using the true fat speed.** The main sweep's legs all have fat at
+  1,450, so its passes depend on that. This is the most important limit on the main result.
+- **J does not warn about this one.** It looked fine at 1.00 to 1.01 times the noise.
+
+**Checked afterwards, on saved maps only.** These do not change the result:
+- **No fixed cutoff we tried works for all.** 15 m/s passes the three failed varied legs, but fails
+  every leg of the main sweep.
+- **Halfway to the fat speed FWI drew on each leg** passes three of the four varied legs. The 5 mm
+  leg just misses, at +10.0% against 9.6%. But it also fails two of the twelve main sweep legs that
+  passed, 5 mm and 25 mm, so it is not a fix yet. A better finder must be tuned on the practice
+  legs and tested on new ones.
+
+**Limits:** one draw of speeds and one of noise per leg, made-up patterns, and round femurs in
+the made-up legs. No sound absorption.
+
+## Stage 4 in short
+
+> **In simulated legs with uniform tissue and no bone, 11 transmits kept fat and muscle area
+> within our pass mark on all 12 bodies, in all three noise draws. By 4, the skin edge breaks.
+> With bone, or with fat whose speed we did not know in advance, 11 transmits was not enough.**
+
+| Test, 11 transmits | Result |
+|---|---|
+| 12 bodies, 3 noise draws | 36 of 36 pass |
+| 8 transmits instead | 34 of 36 pass |
+| 4 transmits instead | 22 of 36 pass |
+| Leg moved and turned | 24 of 24 pass. Smallest real change about 0.18 mm of fat |
+| Sensors 0.1 mm off | 4 of 4 pass |
+| Sensors 0.5 or 1 mm off | 0 of 8 pass, or 8 of 8 after a water scan |
+| With bone | **0 of 5 pass** |
+| With varied tissue speeds | **1 of 4 pass** |
+
+- **What breaks first is always the skin edge.** It fails with too few transmits, misplaced sensors, bone
+  and varied tissue. Given the true outline, nearly everything passes. So the next thing to improve
+  is finding the skin, for example from the echo off it, which does not need fat's speed.
+- **There is no clean breaking point by the frozen rule,** because the thinnest legs also failed at 44
+  and 22. Part of that may be our two grids not matching, which calibration reduces. Not rerun.
+- **We did not try bone or varied tissue with more than 11 transmits.** So we cannot say if they need
+  more data or a better method.
 
 ## What it will cost
 
@@ -437,22 +544,27 @@ These would all be good results:
 
 ## Done when
 
-- [ ] The literature check is written up, with what is new here
-- [ ] Your predicted breaking point was written down before the pilot
-- [ ] The pass mark, bodies and settings were frozen before the main sweep
-- [ ] At least 10 bodies, with the worst case reported and where the bodies came from
-- [ ] The finding holds with different noise draws
-- [ ] You can say what breaks first, and why
-- [ ] One command rebuilds the main chart
-- [ ] `NOTES.md` has the predictions, the results and the limits
+- [x] The literature check is written up, with what is new here
+- [ ] Your predicted breaking point was written down before the pilot. **It was not,** and it
+      cannot be added now. Say so if asked.
+- [x] The pass mark, bodies and settings were frozen before the main sweep
+- [x] At least 10 bodies, with the worst case reported and where the bodies came from
+- [x] The finding holds with different noise draws. It does at 11 transmits. "8 is enough" did not
+- [x] You can say what breaks first, and why
+- [x] One command rebuilds the main chart: `python -m usct.sweep chart`
+- [x] `NOTES.md` has the results and the limits. There are no stage 4 predictions to add
 
 ## Say this with any result
 
-It is 2D and simulated. All fat has one speed and all muscle has another. Bone and sound
-absorption are left out unless a run says otherwise. It is based on public information about
-their scanner.
+It is 2D and simulated. In the main result all fat has one speed, all muscle has another, and
+there is no bone. **We tested bone and varied speeds, and the method fails with them.** Sound absorption is left
+out. Ten of the twelve legs are made up, and the other two are from one woman. It is based on public
+information about their scanner.
 
 ## Leave for later
+
+Other pulse frequencies (step 12), a skin finder that does not need fat's speed, and a better starting
+map for legs with bone.
 
 The slider demo and the email (stage 5), real breast scans (stage 6), the 70 cm torso
 (stage 7), 3D and neural networks.

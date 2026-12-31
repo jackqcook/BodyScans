@@ -85,7 +85,7 @@ def fwi_map(thigh_data, watch=None, radius=DIAMETER / 2, scanner=SMALL, sources=
     return invert(scanner.water().astype(np.float32), thigh_data[sources], rows, cols, sources,
                   ricker_pulse(scanner.n_steps, scanner.dt),
                   can_change, n_updates=n_updates or N_UPDATES, step=FIRST_STEP, watch=watch, stop=stop, use=use[sources],
-                  **between)
+                  dx=scanner.dx, dt=scanner.dt, strength=0.04 * scanner.dt / 0.2e-6, **between)
 
 
 def main(draws):

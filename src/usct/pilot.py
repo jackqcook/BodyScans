@@ -27,15 +27,16 @@ STAGE3_LAM = 1e-3  # did better on this thigh in stage 3 than the tuned setting 
 OUTPUT = "data/stage4_pilot_{}.npz"
 
 
-def run_fwi(transmits, thigh_data, places=None):
+def run_fwi(transmits, thigh_data, places=None, scanner=THIGH):
     """Run FWI from water with no outline, using the stopping rule. Return what to save.
 
-    `places` is where FWI thinks the sensors are, as in fwi_map().
+    `places` is where FWI thinks the sensors are, as in fwi_map(). `scanner` can be THIGH with
+    shorter time steps, if thigh_data has them too.
     """
     fire = evenly_spaced(THIGH.n_sensors, transmits)
     noise_J = noise_misfit(thigh_data, fire)
     maps, start = [], time.time()
-    fwi, history = fwi_map(thigh_data, lambda c, J: maps.append(c.astype(np.float32)), CLEAR, THIGH, fire,
+    fwi, history = fwi_map(thigh_data, lambda c, J: maps.append(c.astype(np.float32)), CLEAR, scanner, fire,
                            n_updates=MAX_UPDATES, stop=stopping_rule(noise_J), places=places)
     return dict(fwi=fwi, history=history, maps=maps, noise_J=noise_J, minutes=(time.time() - start) / 60)
 

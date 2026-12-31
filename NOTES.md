@@ -44,3 +44,31 @@ narrower wavefronts, a shorter pulse, more closely spaced oscillations and great
 **Pulse frequency changed to 300 kHz (instead of 100 kHz) — how does the wavefield/trace change?**
 
 narrower wavefronts, a shorter pulse, more closely spaced oscillations and greater numerical dispersion
+
+---
+
+# Stage 4 results and limits
+
+*Drafted by Claude from the saved results on December 30, 2026. Everything above this line is
+mine. No stage 4 prediction was written down before the pilot, so none is given here.*
+
+**Result:** in simulated legs with uniform tissue and no bone, 11 transmits out of 88 passed on all
+12 bodies in all three noise draws (36 of 36). 8 transmits passed 34 of 36, and 4 passed 22 of 36.
+
+**Pass mark:** muscle area within 5%, at most 5% mislabeled, and fat area within 5% or 0.5 mm of
+average fat thickness. Under a plain 5%, the 5 mm leg fails at 11 every time.
+
+**What breaks first:** the skin edge, every time. The inside of the leg is mostly right.
+
+**What it survives:** moving the leg up to 5 mm and 5 degrees, sensors 0.1 mm out of place, and
+sensors 1 mm out of place if a water scan is done first.
+
+**What it does not survive:**
+- Bone: 0 of 5 legs pass, with 10 to 31% too much fat.
+- Fat and muscle speeds that vary: 1 of 4 legs pass, with 15 to 23% too little fat on the others.
+  The skin finder was set for fat at exactly 1,450 m/s, which a real scanner would not know.
+
+**Limits:** 2D, simulated, no sound absorption, ten made-up legs and two from one woman, 100 kHz only.
+Bone and varied tissue were not tried with more than 11 transmits.
+
+Details are in `step4.md`, and related papers in `literature.md`.
