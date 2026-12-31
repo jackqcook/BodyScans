@@ -43,15 +43,25 @@ def run_backward(c, rows, cols, dJ, history, dx=0.6e-3, dt=0.2e-6, pad=100, stre
     return overlap * 2 * c * dt**2  # simulate() uses (c * dt)^2, whose slope is 2 * c * dt^2
 
 
-def misfit_and_gradient(c, measured, rows, cols, source, pulse, use=None, **settings):
+def misfit_and_gradient(c, measured, rows, cols, source, pulse, use=None, shares=None, **settings):
     """Return (J, dJ/dc) for one shot. Costs about two simulations.
 
     measured has shape (sensors, steps). Extra settings (dx, dt, pad, strength)
     are used for both the forward and the backward run.
+
+    For sensors between cells, pass rows, cols and shares from geometry.corners(). Each
+    sensor is then four cells, which fire, listen and play back in those shares.
     """
+    if shares is not None:
+        rows, cols = rows.ravel(), cols.ravel()
+        source, pulse = 4 * source + np.arange(4), pulse[:, None] * shares[source]
     simulated, history = simulate(c, rows, cols, source, pulse,
                                   snapshot_steps=range(len(pulse)), **settings)
+    if shares is not None:
+        simulated = (simulated.reshape(*shares.shape, -1) * shares[..., None]).sum(axis=1)
     J, dJ = misfit(simulated, measured, use)
+    if shares is not None:
+        dJ = (dJ[:, None] * shares[..., None]).reshape(len(rows), -1)
     return J, run_backward(c, rows, cols, dJ, history, **settings)
 
 

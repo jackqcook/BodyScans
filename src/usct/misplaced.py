@@ -16,6 +16,7 @@ import numpy as np
 
 from usct import moved, sweep
 from usct.budget import evenly_spaced
+from usct.geometry import corners
 from usct.measure import finer
 from usct.pilot import run_fwi, save
 from usct.scanner import THIGH
@@ -36,17 +37,6 @@ def true_places(name, error):
     rng = np.random.default_rng([SEED, sweep.BODIES.index(name)])
     direction, far = rng.uniform(0, 2 * np.pi, len(rows)), error / finer(THIGH).dx
     return 2 * rows + far * np.sin(direction), 2 * cols + far * np.cos(direction)
-
-
-def corners(places_down, places_right):
-    """Return (rows, cols, shares), each (sensors, 4): the cells around each place, and how much of
-    the sensor belongs to each. Nearer cells get more, so the average position is exactly right."""
-    top, left = np.floor(places_down).astype(int), np.floor(places_right).astype(int)
-    down, right = places_down - top, places_right - left
-    rows = np.stack([top, top, top + 1, top + 1], axis=1)
-    cols = np.stack([left, left + 1, left, left + 1], axis=1)
-    shares = np.stack([(1 - down) * (1 - right), (1 - down) * right, down * (1 - right), down * right], axis=1)
-    return rows, cols, shares
 
 
 def scan_between_cells(body, places, sources, scanner, workers=12):

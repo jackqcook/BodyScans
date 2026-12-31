@@ -363,6 +363,40 @@ and 1 mm fail on all four.** We did not test in between.
 - **Not tested:** finding the real positions from a water scan first, which real scanners can do.
   Any new skin finder must be tuned on the practice legs, not on these four.
 
+**Added after step 11: water calibration.** Can a scan of plain water find the misplaced
+sensors? `python -m usct.calibrated` runs it, and `python -m usct.calibrated report` prints the
+table. Frozen before the first run:
+
+- **Scans:** the eight that failed in step 11, at 0.5 and 1 mm. Same legs, sensors and noise.
+- **Calibration:** one water scan with the same 11 transmits and its own 5% noise. Arrival times
+  against a simulated perfect ring give the positions, by least squares. FWI uses those.
+- **An error size passes** if all four legs pass the sweep's pass mark. The skin finder and every
+  other setting stay the same.
+- **Assumed:** the water's sound speed is known exactly, and all sensors are otherwise identical.
+- **Checked first** on leg20's sensor layout, which does not count: 1 mm off was found to within
+  0.08 mm.
+
+### What calibrating with water showed
+
+**Both error sizes pass on all four legs.** Fat area error, with the mislabeled share in brackets:
+
+| Leg | Perfect sensors | 0.5 mm off, calibrated | 1 mm off, calibrated | 1 mm off, not calibrated |
+|---|---|---|---|---|
+| 5 mm | +5.8% (1.5%) | -0.4% (1.4%) | +2.0% (1.6%) | **+509%** (103%) |
+| 9 mm | +2.6% (0.9%) | +2.8% (1.1%) | +1.5% (0.9%) | **+252%** (72%) |
+| 15 mm | +1.8% (0.9%) | +1.4% (0.9%) | +1.4% (0.9%) | **+165%** (76%) |
+| cvf2120 | +1.4% (2.7%) | +0.5% (2.7%) | +0.4% (2.7%) | **+163%** (106%) |
+
+- Every position was found to within about 0.08 mm, whether the sensors started 0.5 or 1 mm off.
+- On leg20's layout, nearly all of that was the whole ring coming out 0.07% too small. Without it,
+  the error was 0.015 mm. More water scans do not reduce it, so it is not noise. The likely cause
+  is that the "real" scans and FWI use different grids, where waves travel at slightly different speeds.
+- **Seven of the eight have less fat error than with perfect sensors, and all eight less muscle
+  error.** Calibration may also cancel that grid mismatch, which would explain part of FWI's steady
+  "fat too thick" error. That is a guess. To test it, calibrate the perfect sensors too.
+- **Limits:** one set of directions per leg, water speed known exactly, and sensors that differ only
+  in position.
+
 12. **Frequency:** lower and higher pulses.
 13. **Bone:** put it back and see what happens.
 

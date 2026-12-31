@@ -11,6 +11,7 @@ import numpy as np
 from usct.__main__ import CELL, CUTOFF, DIAMETER, LAM
 from usct.bodies import FAT_SPEED, thigh_map
 from usct.fwi import invert
+from usct.geometry import corners
 from usct.measure import OUTPUT as RECORDINGS
 from usct.measure import finer
 from usct.scanner import SMALL
@@ -62,13 +63,19 @@ def stage2_map(thigh_data, water_data, lam=LAM, scanner=SMALL, sources=None):
 
 
 def fwi_map(thigh_data, watch=None, radius=DIAMETER / 2, scanner=SMALL, sources=None,
-            n_updates=None, stop=None):
+            n_updates=None, stop=None, places=None):
     """Start from water and change only cells within `radius` of the center.
 
     The default is the true skin outline. Only the sensors in `sources` fire; None
     means all. Every sensor always listens. n_updates defaults to stage 3's N_UPDATES.
+    `places` is where the sensors are, as (rows, columns) that need not be whole numbers.
+    The default is the perfect ring.
     """
     rows, cols = scanner.ring()
+    between = {}
+    if places is not None:
+        rows, cols, shares = corners(*places)
+        between = dict(shares=shares)
     n = scanner.n_sensors
     away = offsets(scanner.n, scanner.dx)
     can_change = np.hypot(away[:, None], away[None, :]) <= radius
@@ -77,7 +84,8 @@ def fwi_map(thigh_data, watch=None, radius=DIAMETER / 2, scanner=SMALL, sources=
     sources = list(range(n) if sources is None else sources)
     return invert(scanner.water().astype(np.float32), thigh_data[sources], rows, cols, sources,
                   ricker_pulse(scanner.n_steps, scanner.dt),
-                  can_change, n_updates=n_updates or N_UPDATES, step=FIRST_STEP, watch=watch, stop=stop, use=use[sources])
+                  can_change, n_updates=n_updates or N_UPDATES, step=FIRST_STEP, watch=watch, stop=stop, use=use[sources],
+                  **between)
 
 
 def main(draws):
