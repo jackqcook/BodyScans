@@ -461,6 +461,7 @@ fat within 4.8%. That hides mistakes outside the skin, so it does not count as a
 - The likely reason is cycle skipping. Sound through bone arrives so early that FWI lines up the
   wrong peaks of the wave. We did not check this directly.
 - FWI puts streaks across the leg and false specks in the water, and the skin finder takes some for skin.
+  **Later we found that this causes most of the fat error.** See "What the new finder showed".
 
 **Varied tissue**
 - **FWI itself did well.** J reaches the noise on all four legs. The skin finder is what failed.
@@ -482,7 +483,93 @@ fat within 4.8%. That hides mistakes outside the skin, so it does not count as a
 **Limits:** one draw of speeds and one of noise per leg, made-up patterns, and round femurs in
 the made-up legs. No sound absorption.
 
+## A better skin finder
+
+Added on December 31, 2026, after step 13. The old finder looks for a fixed speed, 1,475 m/s, so it
+only suits fat near 1,450. The new one, `find_edge()` in `src/usct/edge.py`, looks for the edge itself:
+
+1. In 360 directions, score each distance by how much the speed drops there, going inward.
+2. Pick the smooth closed loop with the best total, so a speck in the water cannot win.
+3. Read off the fat speed just inside the loop, and put the skin halfway from water to that.
+
+**Tuned on practice legs only:** `python -m usct.varied_practice` made six new practice scans with
+varied tissue, and `python -m usct.tune_edge` scores the options on those and the 18 older maps.
+Largest of the three errors, on average:
+
+| Finder | 18 maps, uniform | 6 maps, varied tissue |
+|---|---|---|
+| Old | 6.4% | 17.6% |
+| New | 5.2% | 5.5% |
+| Given the true outline | 2.2% | 5.1% |
+
+The top choice made the loop twice as stiff and did slightly better, 4.8% on uniform tissue. We took
+the milder one because even stiffer settings can fail badly, by over 200%.
+
+**Frozen before the test,** `python -m usct.new_legs`:
+- **Legs (8), none used before:** made-up legs with 5, 7, 9, 12, 16 and 22 mm of fat, and CT slices
+  cvf2040 and cvf2100. The CT slices are from the same woman, 2 cm from ones we have used.
+- **Tissue:** all varied, as in step 13. Average fat speeds are spread evenly from 1440 to 1470 m/s and
+  muscle from 1555 to 1600, in a random order.
+- **Everything else:** 11 transmits, 5% noise, usual FWI, no outline, no bone, the sweep's pass mark.
+- **It passes** if all eight legs pass. The old finder is scored on the same maps.
+- **Then** `python -m usct.new_legs old` scores both finders on the maps saved earlier in stage 4. Those
+  legs were seen before, so that only checks whether anything got worse.
+- **Known risk:** fat and muscle are still split at a fixed 1,515 m/s, which also assumes their speeds.
+  On the 6 mm practice leg with slow fat, even the true outline gave +11.4% fat. Splitting halfway
+  between each leg's own speeds helped thick fat and hurt thin fat, so it was left out.
+- **Seen before freezing:** on the pilot leg with bone, the new finder gives +2.3% fat instead of
+  +19.3%, but 5.1% mislabeled, just over the limit.
+
+### What the new finder showed
+
+**The test fails by its frozen rule: 6 of 8 new legs pass, and it needed all eight.** The old finder
+passes 4 of the 8. Fat area error, with the mislabeled share in brackets:
+
+| Leg | Average fat speed | Limit | Old finder | New finder | Given the true outline |
+|---|---|---|---|---|---|
+| 5 mm | 1440 | 9.5% | **+22.6%** (3.5%) | **+18.9%** (3.2%) | **+13.0%** (1.9%) |
+| 7 mm | 1470 | 6.9% | **-59.5%** (13.9%) | **+19.1%** (4.2%) | +6.3% (1.7%) |
+| 9 mm | 1449 | 5.5% | +1.4% (1.9%) | -0.1% (1.9%) | +2.0% (1.0%) |
+| 12 mm | 1461 | 5% | **-8.5%** (3.2%) | -4.9% (2.2%) | -2.4% (1.0%) |
+| 16 mm | 1453 | 5% | -0.9% (2.0%) | +0.0% (1.5%) | -0.0% (0.7%) |
+| 22 mm | 1457 | 5% | -0.3% (2.0%) | +1.3% (1.4%) | +1.6% (1.0%) |
+| cvf2040 | 1444 | 5% | +2.0% (3.4%) | +0.9% (3.0%) | +1.1% (2.2%) |
+| cvf2100 | 1466 | 5% | **-5.4%** (5.1%) | +1.7% (3.3%) | +0.5% (2.2%) |
+
+- **All six legs with 9 mm of fat or more pass, whatever their fat speed.** The two thinner legs fail.
+  That split was made after seeing the results.
+- **The 5 mm leg would fail even with a perfect skin line,** because fat and muscle are split at a fixed
+  1,515 m/s. This is the risk written down before the test.
+- **On the 7 mm leg the skin itself is too far out.** The likely reason, not checked, is blur: a thin layer
+  looks faster than it is, so halfway to it is too close to water.
+
+**On the older stage 4 maps,** which had been seen before:
+
+| Maps | Old finder | New finder |
+|---|---|---|
+| Uniform, 11 transmits | 36 of 36 | 35 of 36 |
+| Uniform, 8 transmits | 34 of 36 | 29 of 36 |
+| Uniform, 4 transmits | 22 of 36 | 27 of 36 |
+| Leg moved and turned | 24 of 24 | 23 of 24 |
+| Sensors 0.1 mm off | 4 of 4 | 3 of 4 |
+| Sensors 0.5 mm off, not calibrated | 0 of 4 | 3 of 4 |
+| Sensors 1 mm off, not calibrated | 0 of 4 | 0 of 4 |
+| With bone | 0 of 5 | 4 of 5 |
+| With varied tissue | 1 of 4 | 4 of 4 |
+
+- **It loses ground on thin fat.** Every scan that passed before and fails now has 5 or 7 mm of fat. The
+  old finder had the right fat speed built in there, which a real scanner would not.
+- **Most of the bone failure was the skin finder,** not FWI's picture of the leg. The bone itself is still
+  drawn wrong. The leg that still fails, cvf2020, is at the 5% mislabeled limit. This needs a
+  test on new legs before anyone relies on it.
+- The frozen stage 4 results keep the old finder. Use the new one from here on, for fat of 9 mm or more.
+
+**Next, if we go on:** thin fat, by allowing for the blur when reading fat's speed and when splitting fat
+from muscle. That needs tuning on practice legs and another set of new legs.
+
 ## Stage 4 in short
+
+These are the frozen results, with the old skin finder. "What the new finder showed" above has the update.
 
 > **In simulated legs with uniform tissue and no bone, 11 transmits kept fat and muscle area
 > within our pass mark on all 12 bodies, in all three noise draws. By 4, the skin edge breaks.
@@ -501,7 +588,7 @@ the made-up legs. No sound absorption.
 
 - **What breaks first is always the skin edge.** It fails with too few transmits, misplaced sensors, bone
   and varied tissue. Given the true outline, nearly everything passes. So the next thing to improve
-  is finding the skin, for example from the echo off it, which does not need fat's speed.
+  is finding the skin. We did that next: see "A better skin finder".
 - **There is no clean breaking point by the frozen rule,** because the thinnest legs also failed at 44
   and 22. Part of that may be our two grids not matching, which calibration reduces. Not rerun.
 - **We did not try bone or varied tissue with more than 11 transmits.** So we cannot say if they need
@@ -563,7 +650,7 @@ information about their scanner.
 
 ## Leave for later
 
-Other pulse frequencies (step 12), a skin finder that does not need fat's speed, and a better starting
+Other pulse frequencies (step 12), measuring thin fat without knowing its speed, and a better starting
 map for legs with bone.
 
 The slider demo and the email (stage 5), real breast scans (stage 6), the 70 cm torso

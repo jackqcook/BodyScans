@@ -50,7 +50,7 @@ narrower wavefronts, a shorter pulse, more closely spaced oscillations and great
 # Stage 4 results and limits
 
 *Drafted by Claude from the saved results on December 30, 2026. Everything above this line is
-mine. No stage 4 prediction was written down before the pilot, so none is given here.*
+Jack's. No stage 4 prediction was written down before the pilot, so none is given here.*
 
 **Result:** in simulated legs with uniform tissue and no bone, 11 transmits out of 88 passed on all
 12 bodies in all three noise draws (36 of 36). 8 transmits passed 34 of 36, and 4 passed 22 of 36.
@@ -70,5 +70,11 @@ sensors 1 mm out of place if a water scan is done first.
 
 **Limits:** 2D, simulated, no sound absorption, ten made-up legs and two from one woman, 100 kHz only.
 Bone and varied tissue were not tried with more than 11 transmits.
+
+**Update, December 31, 2026: a new skin finder.** It looks for the edge instead of a fixed speed. On
+eight new legs with varied tissue it passed 6, against 4 for the old one. It needed all 8, so the
+test failed. All six legs with 9 mm of fat or more passed, and the 5 and 7 mm legs did not. On maps we
+had seen before, bone went from 0 to 4 of 5 passing and varied tissue from 1 to 4 of 4, but uniform legs at 8 transmits
+fell from 34 to 29 of 36.
 
 Details are in `step4.md`, and related papers in `literature.md`.
