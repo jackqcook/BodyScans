@@ -1,6 +1,10 @@
 import numpy as np
 
 
+class Unstable(ValueError):
+    """The time step is too long for the fastest speed in the map."""
+
+
 def ricker_pulse(n_steps=800, dt=0.2e-6, freq=100e3):
     """Return a Ricker pulse sampled at t = 0, dt, 2*dt, ... (seconds, Hz).
     We are sending out the pulse from the ultrasound chips. 
@@ -61,7 +65,7 @@ def simulate(c, rows, cols, source, pulse, dx=0.6e-3, dt=0.2e-6, pad=100,
     """
     dt_max = np.sqrt(3 / 8) * dx / c.max()  # the limit for laplacian4 in 2D
     if check_stability and dt > dt_max:
-        raise ValueError(f"dt = {dt:.3g} s is unstable; the limit is {dt_max:.3g} s")
+        raise Unstable(f"dt = {dt:.3g} s is unstable; the limit is {dt_max:.3g} s")
 
     c2dt2 = (np.pad(c, pad, mode="edge") * dt) ** 2
     mask = border_mask(c.shape[0], pad, strength).astype(c.dtype)  # a float32 c runs faster

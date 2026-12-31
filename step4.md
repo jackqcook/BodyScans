@@ -328,7 +328,41 @@ All 24 visits passed. Fat area error, and its standard deviation from visit to v
 - **Not tested:** legs that really gained or lost fat, a leg that changes shape when it is moved or
   squeezed, tilting or sliding it along its length, and water at another temperature.
 
-11. **Sensor position errors:** 0.1, 0.5 and 1 mm.
+11. [x] **Sensor position errors:** 0.1, 0.5 and 1 mm.
+    `python -m usct.misplaced` runs it and `python -m usct.misplaced report` prints the table.
+    Frozen before the first run:
+    - **Legs:** the same four as step 10. 11 transmits, FWI only, same settings as the sweep.
+    - **Errors:** every sensor is moved by the same distance, each in its own random direction.
+      FWI still assumes a perfect ring, with no calibration.
+    - **Compared with:** the main sweep's scan of the same leg, which has the same noise and no
+      sensor error. So any difference comes from the sensors.
+    - **An error size passes** if all four legs pass the sweep's pass mark.
+    - **Limit:** one set of random directions per leg.
+    - **Changed during the run:** the third 1 mm scan crashed, because FWI reached speeds above
+      1,837 m/s, which the simulator cannot follow. FWI now halves its step when that happens, as it
+      does when J rises. No earlier run reached that limit, so no earlier result changes.
+### What misplacing the sensors showed
+
+Fat area error, with the mislabeled share in brackets. **0.1 mm passes on all four legs. 0.5 mm
+and 1 mm fail on all four.** We did not test in between.
+
+| Leg | Perfect | 0.1 mm off | 0.5 mm off | 1 mm off |
+|---|---|---|---|---|
+| 5 mm | +5.8% (1.5%) | +6.1% (1.4%) | **+427%** (66%) | **+509%** (103%) |
+| 9 mm | +2.6% (0.9%) | +2.8% (1.0%) | **+136%** (34%) | **+252%** (72%) |
+| 15 mm | +1.8% (0.9%) | +2.0% (1.1%) | **+122%** (48%) | **+165%** (76%) |
+| cvf2120 | +1.4% (2.7%) | +2.4% (3.6%) | **+107%** (60%) | **+163%** (106%) |
+
+- **The skin edge breaks, not the leg.** FWI explains the wrong timing mostly with false specks in
+  the water near the sensors. The skin finder takes those for skin, so water counts as fat.
+- **Given the true outline, every scan passes,** even at 1 mm: fat within 4.9%, muscle within
+  1.8%. That hides the specks outside the leg, so it does not count as a pass. The inside of the
+  leg does get blotchier: on two legs we checked, the average speed error grew from 8-10 to 15 m/s.
+- **J gives a warning without knowing the truth.** It ended 1.3 times the noise at 0.5 mm and about
+  2.1 times at 1 mm, but at most 1.03 at 0.1 mm.
+- **Not tested:** finding the real positions from a water scan first, which real scanners can do.
+  Any new skin finder must be tuned on the practice legs, not on these four.
+
 12. **Frequency:** lower and higher pulses.
 13. **Bone:** put it back and see what happens.
 

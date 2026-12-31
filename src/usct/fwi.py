@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from usct.simulate import border_mask, laplacian4, simulate
+from usct.simulate import Unstable, border_mask, laplacian4, simulate
 
 
 def misfit(simulated, measured, use=None):
@@ -76,7 +76,7 @@ def invert(start, data, rows, cols, sources, pulse, allowed, n_updates=20, step=
 
     Only cells where `allowed` is True can change. `step` is the most any cell may
     change in the first update, in m/s. After that the step sets itself: longer when
-    J falls, and halved and retried when J rises. watch(map, J), if given, is called
+    J falls, and halved and retried when J rises or a speed gets too high to simulate. watch(map, J), if given, is called
     after every update. stop(history), if given, can end the run before n_updates.
     """
     c = start.copy()
@@ -86,7 +86,10 @@ def invert(start, data, rows, cols, sources, pulse, allowed, n_updates=20, step=
     direction = downhill
     while len(history) <= n_updates and step > 0.01 and not (stop and stop(history)):
         trial = c + step * direction / np.abs(direction).max()
-        trial_J, gradient = total_misfit_and_gradient(trial, data, rows, cols, sources, pulse, **settings)
+        try:
+            trial_J, gradient = total_misfit_and_gradient(trial, data, rows, cols, sources, pulse, **settings)
+        except Unstable:
+            trial_J = np.inf
         if trial_J >= J:  # stepped too far, so go back and try half as far
             step /= 2
             continue
